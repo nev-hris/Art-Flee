@@ -18,23 +18,16 @@ export function loadDoodles() {
   }
 }
 
-// Try to load the real painting image; call onReady(texture) if it works.
+// Load the real painting image from Wikimedia Commons; call onReady(texture) when it's ready.
+// Until then (or if it can't load) the painting keeps its code-drawn version.
 const artCache: Partial<Record<ArtKey, THREE.Texture>> = {};
 export function loadRealArt(key: ArtKey, onReady: (tex: THREE.Texture) => void) {
   const cached = artCache[key];
   if (cached) { onReady(cached); return; }
-  const sources = [
-    asset(`art/${key}.jpg`),    // your own copy in public/art/, if you add one
-    ART[key].url,               // the Wikimedia Commons image
-  ];
-  const tryNext = (i: number) => {
-    if (i >= sources.length) return;            // keep the code-drawn version
-    textureLoader.load(sources[i], (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      artCache[key] = tex;
-      onReady(tex);
-    }, undefined, () => tryNext(i + 1));
-  };
-  tryNext(0);
+  textureLoader.load(ART[key].url, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    artCache[key] = tex;
+    onReady(tex);
+  }, undefined, () => {});
 }

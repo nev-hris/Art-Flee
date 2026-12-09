@@ -68,9 +68,8 @@ export const ZONES: Record<string, Zone> = {
 
 /* ---------------------------------------------------------------------
    ARTWORK — public-domain classics
-   The game first tries public/art/<key>.jpg (your own copy, if you add one),
-   then the Wikimedia Commons image, and shows a hand-drawn (code-drawn)
-   version until/unless one of those loads.
+   The game loads each image from Wikimedia Commons ("url") and shows a
+   hand-drawn (code-drawn) version until/unless it loads.
    "stick" is the caption under your stick-figure decoy.
    --------------------------------------------------------------------- */
 export const ART = {
@@ -80,7 +79,7 @@ export const ART = {
   },
   starry: {
     title: 'The Starry Night', artist: 'Vincent van Gogh', aspect: 1.26, stick: 'stars :)',
-    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/500px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Vincent_van_Gogh_Starry_Night.jpg/500px-Vincent_van_Gogh_Starry_Night.jpg',
   },
   pearl: {
     title: 'Girl with a Pearl Earring', artist: 'Johannes Vermeer', aspect: 0.85, stick: 'girl w/ ball',
