@@ -2,7 +2,7 @@
 
 A cozy 3D stealth game where a tiny raccoon burglar sneaks through a museum, swaps priceless paintings for terrible doodles and escapes before the guard dogs notice.
 
-**Play it:** https://nev-hris.github.io/Art-and-Flee/
+**Play it:** https://nev-hris.github.io/Art-Flee/
 
 ![Art & Flee screenshot](docs/art-and-flee.png)
 
@@ -33,29 +33,71 @@ Paintings you can steal have a gold sparkle. Stay out of the flashlights: statue
 
 ## Built with
 
-Three.js 0.170, HTML, CSS, JavaScript, Blender, Adobe Creative Suite
+- [Three.js](https://threejs.org) 0.170 (installed with npm)
+- [Vite](https://vite.dev) 8.4
+- [TypeScript](https://www.typescriptlang.org) 7.0
+- HTML, CSS, Blender, Adobe Creative Suite
+- GitHub Actions + GitHub Pages for deployment
 
 ## Run it locally
 
-The game has to run through a local web server, or the 3D models won't load. Three.js loads from the internet, so you need a connection too.
+You need [Node.js](https://nodejs.org) 22.12 or newer (the LTS version is fine).
 
-1. Install the **Live Server** extension in VS Code.
-2. Right-click `index.html` and choose **Open with Live Server**.
+```bash
+npm install      # once: downloads Three.js, Vite and TypeScript into node_modules/
+npm run dev      # starts the game at http://localhost:5173/Art-Flee/ and reloads when you save
+```
+
+Other commands:
+
+```bash
+npm run build    # checks the TypeScript, then builds the finished game into dist/
+npm run preview  # plays the built dist/ version, exactly like it will be on GitHub Pages
+```
+
+Every push to `main` builds the game and publishes it to GitHub Pages automatically (see `.github/workflows/deploy.yml`).
 
 ## Project structure
 
 ```
-index.html            ← the whole game: HTML, CSS and JavaScript, in numbered sections
-assets/
+index.html            ← the page: menus, HUD and buttons (HTML only)
+src/
+├── main.ts           ← start here: loading and the main loop
+├── config.ts         ← ALL the settings and the level maps (the file to edit!)
+├── style.css         ← all the styles
+├── scene.ts          ← renderer, camera, lights
+├── materials.ts      ← colors, textures and shape helpers
+├── level.ts          ← builds the 3D museum from a level map
+├── player.ts         ← the raccoon: building, moving, animating
+├── guards.ts         ← dog guards: flashlights, chasing, path finding
+├── roombas.ts        ← roombas
+├── gameplay.ts       ← keycards, doors, swapping paintings, checkpoints, exit
+├── game.ts           ← starting levels, pausing, menu buttons
+├── camera.ts         ← camera follow, zoom, intro swoop
+├── input.ts          ← keyboard, mouse, touch joystick and buttons
+├── ui.ts             ← HUD, hints, level select, newspaper ending
+├── sound.ts          ← sound effects and music
+├── art.ts            ← painting images and your doodles
+├── drawings.ts       ← everything drawn with code on a canvas
+├── models.ts         ← loads the 3D models
+├── collision.ts      ← walls stop you
+├── save.ts           ← save data (localStorage)
+├── state.ts          ← game state shared by all files
+├── utils.ts          ← small helpers
+└── types.ts          ← TypeScript types
+public/assets/        ← files copied as they are into the build
 ├── models/           ← 3D models (raccoon, dogs, furniture, roomba, police hat)
 ├── doodles/          ← the hand-drawn decoy paintings
 ├── audio/sfx/        ← sound effects
 ├── audio/music/      ← music and jingles
 ├── fonts/            ← Anton font + its license
 └── ui/logo.png       ← game logo
+docs/                 ← screenshot for this README
+.github/workflows/    ← deploys to GitHub Pages
+vite.config.ts        ← Vite settings (base: '/Art-Flee/')
 ```
 
-Levels are drawn as text maps in the `LEVELS` list near the top of `index.html`, so you can make new ones by typing them out.
+Levels are drawn as text maps in the `LEVELS` list in `src/config.ts`, so you can make new ones by typing them out.
 
 ## Credits
 
