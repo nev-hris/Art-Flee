@@ -15,7 +15,7 @@ A cozy 3D stealth game where a tiny raccoon burglar sneaks through a museum, swa
 - **Keycards and doors**: green, blue, red and yellow
 - **Run** when it's safe, and **zoom** the camera in or out
 - **A newspaper ending** with the headline "Local museum robbed by artist with zero talent"
-- **Music and sound effects**, with separate volume sliders in Options (also in the pause menu)
+- **Music and sound effects**, with separate volume sliders in Options
 - **Saves automatically** in your browser (localStorage): unlocked levels and volume
 - **Desktop and mobile**: keyboard and mouse, or a touch joystick in landscape
 
