@@ -41,7 +41,10 @@ export interface Raccoon {
   tailPivots: THREE.Group[];
   loot: THREE.Group;            // stolen paintings get strapped on here
   legs?: (THREE.Group | null)[];  // only the Blender model has legs & hands
+  legSwing?: number;            // how far the legs swing (less when they swing from the hip)
   hands?: (THREE.Group | null)[];
+  arms?: (THREE.Group | null)[];  // only if the model has separate arm_L / arm_R sleeves
+  brushArm?: THREE.Group | null;  // the arm (or hand) holding the paintbrush; it lifts up while drawing
   isModel?: boolean;
 }
 
@@ -77,7 +80,7 @@ export interface Keycard {
 export interface Painting {
   key: ArtKey;
   group: THREE.Group;
-  canvasMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  canvasMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   marker: THREE.Mesh;
   swapped: boolean;
   progress: number;                  // 0 → 1 while you hold E

@@ -91,6 +91,14 @@ function buildRaccoonFromModel(template: THREE.Object3D): Raccoon {
   body.add(model);
   root.updateMatrixWorld(true);
 
+  // The eye texture's blue shine is painted very dark, and Blender shows it brighter than the
+  // game would. Reading the texture the same way Blender does brings the lighter blue back.
+  const irises = model.getObjectByName('irises');
+  if (irises instanceof THREE.Mesh && irises.material.map) {
+    irises.material.map.colorSpace = THREE.NoColorSpace;
+    irises.material.map.needsUpdate = true;
+  }
+
   const parts = (names: string[]) => names.map(n => model.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
   const boxOf = (list: THREE.Object3D[]) => { const b = new THREE.Box3(); list.forEach(o => b.expandByObject(o)); return b; };
   const makePivot = (names: string[], at: 'top' | 'bottom') => {
@@ -105,15 +113,50 @@ function buildRaccoonFromModel(template: THREE.Object3D): Raccoon {
     return pivot;
   };
 
-  const legs = [makePivot(['sock_L', 'shoe_L'], 'top'), makePivot(['sock_R', 'shoe_R'], 'top')];
   const hands = [makePivot(['hand_L'], 'top'), makePivot(['hand_R'], 'top')];
   // the paintbrush goes with whichever hand is holding it
   const brush = parts(['handle', 'bristles']);
+  let brushHand = -1;
   if (brush.length && hands[0] && hands[1]) {
     const bx = boxOf(brush).getCenter(new THREE.Vector3()).x;
-    const holder = Math.abs(hands[0].position.x - bx) < Math.abs(hands[1].position.x - bx) ? hands[0] : hands[1];
-    brush.forEach(o => holder.attach(o));
+    brushHand = Math.abs(hands[0].position.x - bx) < Math.abs(hands[1].position.x - bx) ? 0 : 1;
+    brush.forEach(o => hands[brushHand]!.attach(o));
   }
+  // Arms: if your model has separate sleeves called "arm_L" / "arm_R", each one gets a pivot
+  // at the shoulder and its hand rides along on it, so the whole arm can swing and lift.
+  // A pivot at the top of a limb (shoulder / hip): the middle of its top few centimetres.
+  // "names[0]" is the limb itself; anything else listed (socks, shoes) rides along with it.
+  const makeJoint = (names: string[]) => {
+    const arm = model.getObjectByName(names[0]);
+    if (!arm) return null;
+    const pts: THREE.Vector3[] = [];
+    arm.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    });
+    if (!pts.length) return null;
+    const topY = Math.max(...pts.map(v => v.y));
+    const band = pts.filter(v => v.y > topY - 0.08 * s);
+    const shoulder = band.reduce((sum, v) => sum.add(v), new THREE.Vector3()).divideScalar(band.length);
+    shoulder.y = topY;
+    const pivot = new THREE.Group();
+    pivot.position.copy(shoulder);
+    body.add(pivot);
+    pivot.updateMatrixWorld(true);
+    parts(names).forEach(o => pivot.attach(o));
+    return pivot;
+  };
+  // Legs: from the hip if your model has separate "leg_L" / "leg_R", otherwise just the socks & shoes
+  const legs = [
+    makeJoint(['leg_L', 'sock_L', 'shoe_L']) || makePivot(['sock_L', 'shoe_L'], 'top'),
+    makeJoint(['leg_R', 'sock_R', 'shoe_R']) || makePivot(['sock_R', 'shoe_R'], 'top'),
+  ];
+  const hasHips = !!model.getObjectByName('leg_L');
+  const arms = [makeJoint(['arm_L']), makeJoint(['arm_R'])];
+  arms.forEach((arm, i) => { const hand = hands[i]; if (arm && hand) arm.attach(hand); });
+  // The arm holding the brush lifts up while drawing (just the hand, if there's no separate arm)
+  const brushArm = brushHand >= 0 ? (arms[brushHand] || hands[brushHand]) : null;
   const head = makePivot(['head', 'eyes', 'irises', 'eyebrows', 'nose', 'mouth middle line', 'smile'], 'bottom') || new THREE.Group();
   // tail: pivot at the end that touches the body (the front end, +Z)
   const tailParts = parts(['tail']);
@@ -135,7 +178,7 @@ function buildRaccoonFromModel(template: THREE.Object3D): Raccoon {
   else loot.position.set(0, RACCOON_HEIGHT * 0.5, -0.25);
   body.add(loot);
 
-  return { root, body, head, legs, hands, feet: [], tailPivots, loot, isModel: true };
+  return { root, body, head, legs, legSwing: hasHips ? 0.4 : 0.55, hands, arms, brushArm, feet: [], tailPivots, loot, isModel: true };
 }
 
 // Simple shapes until your model has loaded
@@ -154,6 +197,7 @@ export function useRaccoonModel(template: THREE.Object3D) {
 export const P = {
   vel: new THREE.Vector3(), yaw: Math.PI, yawVel: 0,
   walk: 0, blend: 0, tailBend: 0, squash: 0, stepIdx: 0,
+  armRaise: 0,                                  // 0 = brush arm down, 1 = raised up to the painting
   swapping: false, moveTarget: null as THREE.Vector3 | null, stuckTime: 0,
   swapTarget: null as Painting | null,          // the painting you're standing next to
   scribbleTimer: 0,
@@ -248,6 +292,10 @@ export function updatePlayer(dt: number) {
   animateRaccoon(dt, speed);
 }
 
+// How far the brush arm swings up while drawing (radians; about 2.3 = pointing forward and up)
+const ARM_LIFT = 2.3;        // whole arm, swinging from the shoulder (when the model has arm_L / arm_R)
+const ARM_LIFT_HAND = 1.3;   // just the hand, bending at the wrist (model without a separate arm)
+
 // All the wobbly code animation lives here
 function animateRaccoon(dt: number, speed: number) {
   const r = game.raccoon, time = game.time;
@@ -273,10 +321,26 @@ function animateRaccoon(dt: number, speed: number) {
     r.head.rotation.x = 0.15 + Math.sin(time * 33) * 0.05;
   }
 
-  // Your model: legs swing from the hips, hands swing the opposite way
+  // Your model: legs swing from the hips, arms (or just hands) swing the opposite way
   if (r.legs && r.hands) {
-    r.legs.forEach((leg, i) => { if (leg) leg.rotation.x = Math.sin(ph + i * Math.PI) * 0.55 * b; });
-    r.hands.forEach((hand, i) => { if (hand) hand.rotation.x = -Math.sin(ph + i * Math.PI) * 0.5 * b + (P.swapping ? Math.sin(time * 30 + i) * 0.4 : 0); });
+    r.legs.forEach((leg, i) => { if (leg) leg.rotation.x = Math.sin(ph + i * Math.PI) * (r.legSwing ?? 0.55) * b; });
+    r.hands.forEach((hand, i) => {
+      if (!hand) return;
+      const swing = -Math.sin(ph + i * Math.PI) * b;
+      const arm = r.arms?.[i];
+      if (arm) { arm.rotation.x = swing * 0.45; hand.rotation.x = swing * 0.15; }
+      else hand.rotation.x = swing * 0.5;
+      if (P.swapping) hand.rotation.x += Math.sin(time * 30 + i) * 0.4;   // wrist wiggle while drawing
+    });
+  }
+
+  // Brush arm: lifts up towards the painting while drawing, then drops back down
+  P.armRaise += ((P.swapping ? 1 : 0) - P.armRaise) * Math.min(1, dt * 12);
+  if (r.brushArm) {
+    const up = P.armRaise;
+    const lift = r.arms?.includes(r.brushArm) ? ARM_LIFT : ARM_LIFT_HAND;
+    r.brushArm.rotation.x = r.brushArm.rotation.x * (1 - up) - lift * up + Math.sin(time * 30) * 0.18 * up;   // up + scribble
+    r.brushArm.rotation.z = Math.cos(time * 23) * 0.15 * up;                                                  // side to side
   }
 
   // Feet: diagonal pairs step together (front-left with back-right)

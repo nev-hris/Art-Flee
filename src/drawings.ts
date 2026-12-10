@@ -95,6 +95,12 @@ export function drawClassic(key: string, w: number, h: number) {
     for (let i = 0; i < 14; i++) { const t = i / 13; ell(w * (.08 + t * .42), h * (.42 - Math.sin(t * Math.PI) * .26), w * .022, w * .022, 0, '#ffffff'); }
     ell(w * .3, h * .72, w * .13, h * .025, -0.4, '#d8c79e');
     ell(w * .62, h * .9, w * .13, h * .025, 0.2, '#d8c79e');
+  } else {
+    // Any other painting: soft "old oil paint" blur, shown only until the real image loads
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#b59a6a'); g.addColorStop(0.55, '#7d6440'); g.addColorStop(1, '#3d2e1c');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12; i++) ell(rnd() * w, rnd() * h, w * (.08 + rnd() * .15), h * (.05 + rnd() * .1), rnd() * 3, `rgba(${200 + rnd() * 50 | 0},${170 + rnd() * 50 | 0},${110 + rnd() * 50 | 0},0.25)`);
   }
   return c;
 }

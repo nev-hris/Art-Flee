@@ -245,7 +245,9 @@ export function buildLevel(index: number) {
     part(rbox(w + 0.36, h + 0.36, 0.14, 0.07, 4), M.gold, 0, 0, 0.07, group);
     part(rbox(w + 0.12, h + 0.12, 0.16, 0.04), M.goldDark, 0, 0, 0.08, group);
     const art = key ? drawClassic(key, 256, Math.round(256 / aspect)) : drawFiller(decorSeed + level.index * 10, 256, Math.round(256 / aspect));
-    const canvasMat = new THREE.MeshStandardMaterial({ map: canvasTexture(art), roughness: 0.75 });
+    // The canvas ignores the room's lighting, so every painting (and doodle) shows its true colours.
+    // Lit like the walls, pale paintings like Venus or Sunrise washed out to almost white.
+    const canvasMat = new THREE.MeshBasicMaterial({ map: canvasTexture(art), toneMapped: false });
     const canvasMesh = part(new THREE.PlaneGeometry(w, h), canvasMat, 0, 0, 0.165, group);
 
     // Plaque on the wall to the right, like a real museum

@@ -71,6 +71,7 @@ export const ZONES: Record<string, Zone> = {
    The game loads each image from Wikimedia Commons ("url") and shows a
    hand-drawn (code-drawn) version until/unless it loads.
    "stick" is the caption under your stick-figure decoy.
+   Every painting is used in exactly one level, so nothing repeats.
    --------------------------------------------------------------------- */
 export const ART = {
   mona: {
@@ -88,6 +89,42 @@ export const ART = {
   wave: {
     title: 'The Great Wave off Kanagawa', artist: 'Hokusai', aspect: 1.48, stick: 'big water',
     url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/500px-Tsunami_by_hokusai_19th_century.jpg',
+  },
+  scream: {
+    title: 'The Scream', artist: 'Edvard Munch', aspect: 0.81, stick: 'AAAAAA',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg/500px-Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg',
+  },
+  sunflowers: {
+    title: 'Sunflowers', artist: 'Vincent van Gogh', aspect: 0.79, stick: 'flowr pot',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Vincent_Willem_van_Gogh_127.jpg/500px-Vincent_Willem_van_Gogh_127.jpg',
+  },
+  kiss: {
+    title: 'The Kiss', artist: 'Gustav Klimt', aspect: 1.0, stick: 'hug (gold)',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/500px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg',
+  },
+  milkmaid: {
+    title: 'The Milkmaid', artist: 'Johannes Vermeer', aspect: 0.89, stick: 'lady + milk',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.png/500px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.png',
+  },
+  wanderer: {
+    title: 'Wanderer above the Sea of Fog', artist: 'Caspar David Friedrich', aspect: 0.78, stick: 'man on rock',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg/500px-Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg',
+  },
+  venus: {
+    title: 'The Birth of Venus', artist: 'Sandro Botticelli', aspect: 1.59, stick: 'shell lady',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/500px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg',
+  },
+  sunrise: {
+    title: 'Impression, Sunrise', artist: 'Claude Monet', aspect: 1.29, stick: 'orange dot',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Monet_-_Impression%2C_Sunrise.jpg/500px-Monet_-_Impression%2C_Sunrise.jpg',
+  },
+  jatte: {
+    title: 'A Sunday on La Grande Jatte', artist: 'Georges Seurat', aspect: 1.5, stick: 'park (dots)',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/500px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg',
+  },
+  nightwatch: {
+    title: 'The Night Watch', artist: 'Rembrandt', aspect: 1.23, stick: 'guys w/ sticks',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/500px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg',
   },
 } satisfies Record<string, ArtInfo>;
 export type ArtKey = keyof typeof ART;
@@ -170,7 +207,7 @@ export const LEVELS: LevelDef[] = [
   {
     name: "The Shiba Shift",
     intro: "A Shiba guard is on patrol. Stay out of his flashlight. Statues block his view!",
-    art: ["wave", "mona", "starry"],
+    art: ["wave", "scream", "sunflowers"],
     map: [
       '####P###p#####P#p##P###',
       '#..........#..........#',
@@ -200,7 +237,7 @@ export const LEVELS: LevelDef[] = [
   {
     name: "Red Tape, Blue Tape",
     intro: "Two guards, two keycards. Blue opens the first door, red the second.",
-    art: ["pearl", "wave", "mona"],
+    art: ["kiss", "milkmaid", "wanderer"],
     map: [
       '##p#P#p###p#P#p###p#P#p##',
       '#.......#.......#C......#',
@@ -236,7 +273,7 @@ export const LEVELS: LevelDef[] = [
     name: "The Grand Vault",
     vault: true,                 // golden ESCAPE doors
     intro: "The Grand Vault! Find all three keycards and swap every painting to open the golden doors.",
-    art: ["mona", "starry", "pearl", "wave"],
+    art: ["venus", "sunrise", "jatte", "nightwatch"],
     map: [
       '##########P##X##P##########',
       '#########.........#########',

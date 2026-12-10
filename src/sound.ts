@@ -12,10 +12,11 @@ import { asset } from './utils';
 const AUDIO_DIR = asset('assets/audio/');
 
 // Sound effects: name -> files (one is picked at random), a volume,
-// and optionally "start" to skip silence at the beginning of a file
-const SFX_FILES: Record<string, { files: string[]; vol: number; start?: number }> = {
+// optionally "start" to skip silence at the beginning of a file,
+// and "length" to play only that many seconds of it
+const SFX_FILES: Record<string, { files: string[]; vol: number; start?: number; length?: number }> = {
   click:      { files: ['sfx/click.mp3'], vol: 0.7 },
-  step:       { files: ['sfx/step.mp3'], vol: 0.5, start: 0.49 },   // start: skip the silence at the beginning (seconds)
+  step:       { files: ['sfx/step.mp3'], vol: 2.2, start: 0.15, length: 0.15 },   // just the one soft tap at 0.15 s (the file is quiet, so vol is above 1)
   scribble:   { files: ['sfx/scribble.mp3'], vol: 0.6 },       // loops while you draw
   pickup:     { files: ['sfx/keycard.mp3'], vol: 0.8 },        // keycard
   door:       { files: ['sfx/door.mp3'], vol: 0.7 },
@@ -105,7 +106,7 @@ export const Sound = {
     const gain = this.ctx.createGain();
     gain.gain.value = def.vol;
     src.connect(gain).connect(this.sfxBus);
-    src.start(0, def.start || 0);
+    src.start(0, def.start || 0, loop ? undefined : def.length);
     return { src, gain };
   },
 
