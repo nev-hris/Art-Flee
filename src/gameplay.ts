@@ -16,6 +16,7 @@ import { game } from './state';
 import type { Painting, TallWall } from './types';
 import { $, cap, ease, flatDist, formatTime } from './utils';
 import { fadeEl, setHud, showScreen, showVictory, toast, updateSwapPrompt } from './ui';
+import { showSubmitBox } from './leaderboard/screens';
 
 export function updateInteractions(dt: number) {
   const level = game.level, time = game.time;
@@ -145,7 +146,8 @@ export function sendToCheckpoint(message = 'Back to the checkpoint…', sound = 
   }, 450);
 }
 
-export function completeLevel() {
+// skipped = true when the debug N key skipped the level (no leaderboard for that)
+export function completeLevel(skipped = false) {
   const level = game.level;
   game.state = 'complete';
   const t = level.time;
@@ -157,7 +159,10 @@ export function completeLevel() {
   $('complete-stats').textContent = `Time ${formatTime(t)} · Art swapped ${level.stolen}/${level.total}`;
   const next = LEVELS[level.index + 1];
   const nextBtn = $('next-btn') as HTMLButtonElement;
-  if (level.index === LEVELS.length - 1) { Music.stop(0.6); setTimeout(showVictory, 900); return; }
+  const last = level.index === LEVELS.length - 1;
+  // Offer to submit the time (level 1–5, in milliseconds). After the last level it goes in the newspaper.
+  showSubmitBox($(last ? 'victory-submit' : 'complete-submit'), level.index + 1, Math.round(t * 1000), skipped);
+  if (last) { Music.stop(0.6); setTimeout(showVictory, 900); return; }
   Music.jingle('win', 'menu');           // short tune, then the calm menu theme
   nextBtn.disabled = !next || !next.map;
   nextBtn.textContent = next && next.map ? 'Next level' : `Level ${level.index + 2} coming soon`;

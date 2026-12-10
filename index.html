@@ -56,6 +56,7 @@
     <div class="menu-buttons">
       <button class="btn" data-action="play" id="play-btn">Play</button>
       <button class="btn red" data-action="levels">Level Select</button>
+      <button class="btn red" data-action="leaderboard">Leaderboard</button>
       <button class="btn red" data-action="options">Options</button>
     </div>
     <div id="loading-note"></div>
@@ -104,9 +105,26 @@
     <div class="panel">
       <h2>Heist complete!</h2>
       <p id="complete-stats"></p>
-      <button class="btn" data-action="next" id="next-btn">Next level</button>
-      <button class="btn red" data-action="restart">Play again</button>
-      <button class="btn red" data-action="menu">Main menu</button>
+
+      <!-- Submit your time to the online leaderboard (src/leaderboard/screens.ts).
+           This one box is moved into the newspaper after the last level. -->
+      <div id="complete-submit">
+        <form id="lb-submit" class="lb-submit" autocomplete="off">
+          <p class="lb-your-time"><span id="lb-your-time-label">Your time</span> <b id="lb-your-time">0:00.00</b></p>
+          <div class="lb-row">
+            <input type="text" id="lb-name" maxlength="12" enterkeyhint="send" spellcheck="false" aria-label="Your name">
+            <button type="submit" class="btn small" id="lb-submit-btn">Submit time</button>
+          </div>
+          <p class="lb-msg" id="lb-submit-msg" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="complete-buttons">
+        <button class="btn" data-action="next" id="next-btn">Next level</button>
+        <button class="btn red" data-action="restart">Play again</button>
+        <button class="btn red" data-action="leaderboard">Leaderboard</button>
+        <button class="btn red" data-action="menu">Main menu</button>
+      </div>
     </div>
   </div>
 
@@ -136,9 +154,25 @@
           <p>Police ask anyone with information, or crayons, to come forward.</p>
         </div>
       </div>
+      <!-- the submit box is moved in here after the last level -->
+      <div id="victory-submit"></div>
       <div class="victory-buttons">
+        <button class="btn small red" data-action="leaderboard">Leaderboard</button>
         <button class="btn small" data-action="menu">Main menu</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================== LEADERBOARD =====================
+       Opens on top of the screen you came from. Filled in by src/leaderboard/screens.ts -->
+  <div id="leaderboard" class="screen hidden">
+    <div class="panel lb-panel">
+      <h2 id="lb-title">Fastest Thieves</h2>
+      <div class="lb-tabs" id="lb-tabs"></div>
+      <p class="lb-level-name" id="lb-level-name"></p>
+      <ol class="lb-list" id="lb-list"></ol>
+      <p class="lb-msg" id="lb-msg" aria-live="polite"></p>
+      <button class="btn small" data-action="leaderboard-back">Back</button>
     </div>
   </div>
 

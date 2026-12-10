@@ -11,6 +11,7 @@ import { orbit } from './scene';
 import { Music, Sound } from './sound';
 import { game } from './state';
 import { buildHud, buildLevelSelect, setHud, showScreen, updateSwapPrompt } from './ui';
+import { closeLeaderboard, openLeaderboard } from './leaderboard/screens';
 import { $ } from './utils';
 
 export function startLevel(index: number) {
@@ -69,6 +70,11 @@ document.addEventListener('click', (e) => {
       if (optionsFrom === 'pause') Music.duck(true);
       break;
     case 'back': showScreen('menu'); break;
+    case 'leaderboard':
+      // from "Heist complete!" or the newspaper: open on the level you just played
+      openLeaderboard(game.state === 'menu' ? undefined : game.level.index + 1);
+      break;
+    case 'leaderboard-back': closeLeaderboard(); break;
     case 'start': startLevel(Number(btn.dataset.level)); break;
     case 'pause': pauseGame(); break;
     case 'zoom': toggleZoom(); break;

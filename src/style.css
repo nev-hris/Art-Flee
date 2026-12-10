@@ -253,3 +253,76 @@ body.touch #zoom-btn { display: none; }   /* on phones the zoom button lives nex
 .news-text p { margin-bottom: .6em; }
 .news-text p:first-child::first-letter { float: left; font-size: 3em; line-height: .85; padding-right: 4px; font-weight: normal; }
 .victory-buttons { display: flex; justify-content: center; gap: 12px; margin-top: 2vmin; }
+
+/* ============================================================
+   LEADERBOARD — the "submit your time" box and the top-10 screen
+   (code in src/leaderboard/, text in src/leaderboard/messages.ts)
+   ============================================================ */
+/* Level complete: the four buttons */
+.complete-buttons { display: flex; flex-direction: column; gap: 1.8vmin; align-items: center; }
+
+/* Submit box */
+.lb-submit {
+  display: flex; flex-direction: column; align-items: center; gap: 1vmin;
+  background: #f3e6c8; border: 2px dashed var(--brass); border-radius: 16px;
+  padding: 1.4vmin 2.4vmin; width: min(100%, 420px); margin: 0 auto;
+}
+.lb-your-time { font-size: clamp(14px, 2.8vmin, 20px); }
+.lb-your-time b { color: var(--crimson); font-weight: normal; font-size: 1.3em; }
+.lb-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#lb-name {
+  font: inherit; font-size: 16px;            /* 16px stops phones from zooming in */
+  width: 11em; padding: .45em .9em;
+  border: 2px solid var(--brass); border-radius: 999px;
+  background: var(--cream); color: var(--wood);
+  user-select: text; -webkit-user-select: text; touch-action: manipulation;   /* the page turns these off for the game */
+}
+#lb-name:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
+.lb-msg { font-size: clamp(12px, 2.3vmin, 15px); min-height: 1.2em; max-width: 380px; line-height: 1.25; opacity: .85; }
+.lb-msg:empty { display: none; }
+
+/* The same box inside the newspaper ending */
+#victory-submit { display: flex; justify-content: center; margin-top: 2vmin; font-family: 'GameFont', sans-serif; letter-spacing: .5px; }
+#victory-submit .lb-submit {
+  background: #e8dfc7; border-color: #1d1a16;
+  flex-direction: row; flex-wrap: wrap; justify-content: center; width: auto; padding: 1vmin 2vmin;   /* one line, so the buttons stay in view */
+}
+#victory-submit .lb-msg { flex-basis: 100%; text-align: center; max-width: none; }
+
+/* Leaderboard screen: opens on top of the menu / level complete / newspaper */
+#leaderboard { z-index: 30; background: rgba(18,11,9,.82); }
+.lb-panel { width: min(92vw, 460px); gap: 1.4vmin; }
+.lb-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.lb-tab {
+  font: inherit; font-size: clamp(16px, 3.2vmin, 22px); width: 2.3em; height: 2.3em;
+  border: none; border-radius: 12px; cursor: pointer;
+  background: #e3d6bd; color: var(--wood); box-shadow: 0 4px 0 #b39f7c;
+}
+.lb-tab[aria-pressed="true"] { background: var(--gold); box-shadow: 0 4px 0 var(--gold-dark); }
+.lb-level-name { font-size: clamp(14px, 2.8vmin, 19px); color: var(--crimson); }
+.lb-list {
+  list-style: none; width: 100%;
+  overflow-y: auto; min-height: 0; touch-action: pan-y;   /* scrolls on short phone screens */
+}
+.lb-list li {
+  display: grid; grid-template-columns: 2em 1fr auto; gap: 10px; align-items: center;
+  padding: .3em .8em; border-radius: 10px; font-size: clamp(14px, 2.7vmin, 19px);
+}
+.lb-list li:nth-child(odd) { background: #f1e3c4; }
+.lb-list li.me { background: var(--gold); box-shadow: 0 0 10px rgba(240,227,58,.8); }
+.lb-list li.me .lb-rank { color: var(--crimson) !important; }   /* readable on the gold */
+.lb-rank { color: var(--crimson); text-align: right; }
+.lb-player { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'GameFont', system-ui, sans-serif; }   /* system font fills in letters Anton doesn't have */
+.lb-time { font-variant-numeric: tabular-nums; }
+/* Gold, silver and bronze */
+.lb-list li:nth-child(1) .lb-rank { color: #c99a00; }
+.lb-list li:nth-child(2) .lb-rank { color: #8a8f98; }
+.lb-list li:nth-child(3) .lb-rank { color: #a0612a; }
+
+/* Short screens (phones in landscape): buttons side by side, tighter spacing */
+@media (max-height: 500px) {
+  .complete-buttons { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .complete-buttons .btn { min-width: 0; font-size: 15px; padding: .45em 1.1em; }
+  .lb-list li { padding: .15em .8em; font-size: 14px; }
+  .lb-tab { width: 2em; height: 2em; font-size: 15px; }
+}

@@ -36,6 +36,12 @@ jobs:
 
       - name: Build the game (type-check + Vite build into dist/)
         run: npm run build
+        # Supabase keys for the online leaderboard, from this repo's
+        # Settings → Secrets and variables → Actions. Vite builds them into the game.
+        # (If they're missing, the game still builds and works, without the leaderboard.)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v6

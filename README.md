@@ -16,6 +16,7 @@ A cozy 3D stealth game where a tiny raccoon burglar sneaks through a museum, swa
 - **Run** when it's safe, and **zoom** the camera in or out
 - **A newspaper ending** with the headline "Local museum robbed by artist with zero talent"
 - **Music and sound effects**, with separate volume sliders in Options
+- **Online leaderboard**: submit your fastest time for each level and see the top 10 (Supabase)
 - **Saves automatically** in your browser (localStorage): unlocked levels and volume
 - **Desktop and mobile**: keyboard and mouse, or a touch joystick in landscape
 
@@ -36,6 +37,7 @@ Paintings you can steal have a gold sparkle. Stay out of the flashlights: statue
 - [Three.js](https://threejs.org) 0.170 (installed with npm)
 - [Vite](https://vite.dev) 8.4
 - [TypeScript](https://www.typescriptlang.org) 7.0
+- [Supabase](https://supabase.com) for the online leaderboard (with [supabase-js](https://github.com/supabase/supabase-js))
 - HTML, CSS, Blender, Adobe Creative Suite
 - GitHub Actions + GitHub Pages for deployment
 
@@ -56,6 +58,12 @@ npm run preview  # plays the built dist/ version, exactly like it will be on Git
 ```
 
 Every push to `main` builds the game and publishes it to GitHub Pages automatically (see `.github/workflows/deploy.yml`).
+
+## Leaderboard
+
+Times are stored in a Supabase Postgres table and read and written straight from the browser with Supabase's publishable key. Row Level Security only allows reading and adding times, the browser can only fill in the name, level and time, and the table rejects names over 12 characters, unknown levels and times faster than a level allows. If Supabase can't be reached, the game plays as normal and the leaderboard shows a short message.
+
+To connect your own Supabase project, run [`supabase/leaderboard.sql`](supabase/leaderboard.sql) in the SQL Editor and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env` (see `.env.example`), or as repository secrets for the deploy workflow.
 
 ## Project structure
 
@@ -84,7 +92,12 @@ src/
 ├── save.ts           ← save data (localStorage)
 ├── state.ts          ← game state shared by all files
 ├── utils.ts          ← small helpers
-└── types.ts          ← TypeScript types
+├── types.ts          ← TypeScript types
+├── vite-env.d.ts     ← tells TypeScript about the .env values
+└── leaderboard/      ← the online leaderboard
+    ├── api.ts        ← talks to Supabase (the only file that does)
+    ├── screens.ts    ← "submit your time" box and the top-10 screen
+    └── messages.ts   ← all the leaderboard text, in one place
 public/assets/        ← files copied as they are into the build
 ├── models/           ← 3D models (raccoon, dogs, furniture, roomba, police hat)
 ├── doodles/          ← the hand-drawn decoy paintings
@@ -93,7 +106,10 @@ public/assets/        ← files copied as they are into the build
 ├── fonts/            ← Anton font + its license
 └── ui/logo.png       ← game logo
 docs/                 ← screenshot for this README
-.github/workflows/    ← deploys to GitHub Pages
+supabase/
+└── leaderboard.sql   ← creates the leaderboard table (paste into the Supabase SQL Editor)
+.github/workflows/    ← deploys to GitHub Pages (reads the Supabase keys from repo secrets)
+.env.example          ← copy to .env and add your Supabase keys
 vite.config.ts        ← Vite settings (base: '/Art-Flee/')
 ```
 

@@ -6,6 +6,7 @@ import { DEBUG } from './config';
 import { toggleZoom, zoomBy } from './camera';
 import { pauseGame, resumeGame } from './game';
 import { completeLevel, sendToCheckpoint } from './gameplay';
+import { closeLeaderboard, isLeaderboardOpen } from './leaderboard/screens';
 import { P } from './player';
 import { camera, orbit, renderer, scene } from './scene';
 import { Music, Sound } from './sound';
@@ -26,6 +27,10 @@ const KEYMAP: Record<string, InputName> = {
 export const touch = { action: false, sprint: false };
 
 window.addEventListener('keydown', (e) => {
+  // Typing your name for the leaderboard: let every key through to the text box
+  if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+  // Esc closes the leaderboard first
+  if (e.code === 'Escape' && isLeaderboardOpen()) { closeLeaderboard(); return; }
   if (KEYMAP[e.code]) { input[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (game.state === 'playing') pauseGame();
@@ -42,7 +47,7 @@ window.addEventListener('keydown', (e) => {
     toast(game.debugOrbit ? 'Debug camera ON (drag to orbit)' : 'Debug camera OFF');
   }
   if (DEBUG && e.code === 'KeyT' && game.state === 'playing') sendToCheckpoint();
-  if (DEBUG && e.code === 'KeyN' && game.state === 'playing') completeLevel();   // skip the level
+  if (DEBUG && e.code === 'KeyN' && game.state === 'playing') completeLevel(true);   // skip the level (can't go on the leaderboard)
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(0.25);    // zoom out
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-0.25);        // zoom in
 });
