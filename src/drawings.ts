@@ -204,7 +204,8 @@ export function drawStickFigure(seed: number, caption: string, w = 256, h = 320)
 }
 
 // ---- Damask wallpaper (one 2 m × 4 m wall face) ----
-export function drawWallpaper(base: string, light: string, dark: string) {
+// shade = darken towards the top (on in the game; off for the menu, where the pattern repeats)
+export function drawWallpaper(base: string, light: string, dark: string, shade = true) {
   const w = 256, h = 512, c = makeCanvas(w, h), x = c.getContext('2d')!;
   x.fillStyle = base; x.fillRect(0, 0, w, h);
   const motif = (cx: number, cy: number, s: number) => {
@@ -223,8 +224,10 @@ export function drawWallpaper(base: string, light: string, dark: string) {
     }
   }
   // soft darkening towards the top makes the walls feel taller
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(.5, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  if (shade) {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(.5, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }
   return c;
 }
 

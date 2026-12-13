@@ -13,6 +13,9 @@
   <!-- The 3D canvas goes in here -->
   <div id="game"></div>
 
+  <!-- Main menu backdrop: gallery wallpaper with paintings (filled in by ui.ts) -->
+  <div id="menu-bg"><div id="menu-art"></div></div>
+
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="hidden">
     <div id="hud-top">
@@ -23,7 +26,7 @@
       <div class="hud-right">
         <div class="chip"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 17l4-5 3 3 2-2 3 4z" fill="currentColor"/></svg><span id="art-count">0 / 0</span></div>
         <div class="chip" id="keycards"></div>
-        <button id="zoom-btn" class="hud-btn" data-action="zoom" aria-label="Zoom"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+        <button id="zoom-btn" class="hud-btn zoom-btn" data-action="zoom" aria-label="Change camera"><svg class="icon icon-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="icon icon-cine" viewBox="0 0 24 24"><rect x="2" y="7" width="13" height="10" rx="2" fill="currentColor"/><path d="M16 11l6-3.5v9L16 13z" fill="currentColor"/></svg></button>
         <button id="pause-btn" class="hud-btn" data-action="pause" aria-label="Pause"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>
       </div>
     </div>
@@ -46,7 +49,7 @@
   <div id="touch-controls" class="hidden">
     <div id="joystick"><div id="stick"></div></div>
     <button id="action-btn">SWAP</button>
-    <button id="zoom-touch" aria-label="Zoom"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span id="zoom-sign">-</span></button>
+    <button id="zoom-touch" class="zoom-btn" aria-label="Change camera"><svg class="icon icon-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5L20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="icon icon-cine" viewBox="0 0 24 24"><rect x="2" y="7" width="13" height="10" rx="2" fill="currentColor"/><path d="M16 11l6-3.5v9L16 13z" fill="currentColor"/></svg><span id="zoom-sign">-</span></button>
     <button id="run-btn" aria-label="Run">RUN</button>
   </div>
 
@@ -97,6 +100,20 @@
       <button class="btn red" data-action="restart">Restart level</button>
       <button class="btn red" data-action="options">Options</button>
       <button class="btn red" data-action="menu">Main menu</button>
+    </div>
+  </div>
+
+  <!-- ===================== PICK YOUR CAMERA (shown once, at the start of your first level) ===================== -->
+  <div id="camera-pick" class="screen hidden">
+    <div class="panel">
+      <h2>Pick your camera</h2>
+      <p>Tap one to try it. You can switch any time with the camera button.</p>
+      <div class="camera-choices">
+        <button class="btn" data-action="pick-camera" data-mode="cinematic">Cinematic</button>
+        <button class="btn red" data-action="pick-camera" data-mode="close">Close</button>
+        <button class="btn red" data-action="pick-camera" data-mode="far">Far</button>
+        <button class="btn small go" data-action="camera-done">Let's go!</button>
+      </div>
     </div>
   </div>
 

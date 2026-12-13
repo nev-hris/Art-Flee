@@ -10,6 +10,8 @@ interface SaveData {
   sfx: number;                           // 0 – 1
   best: Record<number, number>;          // level index -> best time in seconds
   drawings: { key: string; seed: number; caption: string }[];
+  camera?: 'cinematic' | 'close' | 'far'; // the camera view you picked last
+  cameraPicked?: boolean;                // already saw the "pick your camera" message
   volume?: number;                       // older saves had one volume
 }
 

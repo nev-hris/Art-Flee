@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART, CELL, KEY_COLORS, LEVELS, SWAP_DISTANCE, SWAP_TIME, type KeyLetter } from './config';
 import { doodles } from './art';
+import { cine } from './camera';
 import { canvasTexture, drawStickFigure } from './drawings';
 import { resetGuards } from './guards';
 import { clickMarker, input, touch } from './input';
@@ -249,19 +250,22 @@ export function updateWallFade(dt: number) {
   // The line of sight from the camera to the raccoon (seen from above)
   const cx = camera.position.x, cz = camera.position.z;
   const sx = p.x - cx, sz = p.z - cz, len2 = sx * sx + sz * sz || 1;
-  for (const w of level.tallWalls) {
-    let hides = false;
-    if (playing && w.pos.z - p.z > 0.6) {          // only walls in front of the raccoon (closer to the camera)
-      const t = ((w.pos.x - cx) * sx + (w.pos.z - cz) * sz) / len2;
-      if (t > -0.3 && t < 1) {
-        const qx = cx + sx * t, qz = cz + sz * t;   // closest point on the line of sight
-        hides = Math.hypot(w.pos.x - qx, w.pos.z - qz) < CELL * 0.95;
-      }
-    }
-    const target = hides ? 0.15 : 1;
-    if (Math.abs(w.alpha - target) < 0.001) continue;
-    w.alpha += (target - w.alpha) * Math.min(1, dt * 8);
-    if (Math.abs(w.alpha - target) < 0.01) w.alpha = target;
-    setWallAlpha(w, w.alpha);
-  }
+  const inTheWay = (w: TallWall) => {
+    if (!playing || w.pos.z - p.z <= 0.6) return false;   // only walls in front of the raccoon (closer to the camera)
+    const t = ((w.pos.x - cx) * sx + (w.pos.z - cz) * sz) / len2;
+    if (t <= -0.3 || t >= 1) return false;
+    const qx = cx + sx * t, qz = cz + sz * t;            // closest point on the line of sight
+    return Math.hypot(w.pos.x - qx, w.pos.z - qz) < CELL * 0.95;
+  };
+  // Tall walls always fade. The low cutaway walls only get in the way of the low cinematic camera.
+  const lowCamera = cine.now > 0.5;
+  for (const w of level.tallWalls) fadeWall(w, inTheWay(w), dt);
+  for (const w of level.lowWalls) fadeWall(w, lowCamera && inTheWay(w), dt);
+}
+function fadeWall(w: TallWall, hides: boolean, dt: number) {
+  const target = hides ? 0.15 : 1;
+  if (Math.abs(w.alpha - target) < 0.001) return;
+  w.alpha += (target - w.alpha) * Math.min(1, dt * 8);
+  if (Math.abs(w.alpha - target) < 0.01) w.alpha = target;
+  setWallAlpha(w, w.alpha);
 }

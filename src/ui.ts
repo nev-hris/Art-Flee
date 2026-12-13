@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { ART, KEY_COLORS, LEVELS, type ArtKey, type KeyLetter } from './config';
 import { doodles } from './art';
-import { zoom } from './camera';
-import { drawStickFigure } from './drawings';
+import { cameraMode, zoom } from './camera';
+import { drawClassic, drawStickFigure, drawWallpaper } from './drawings';
 import { actionBtn } from './input';
 import { P } from './player';
 import { save } from './save';
@@ -14,7 +14,7 @@ import { camera, isTouch } from './scene';
 import { Music } from './sound';
 import { game } from './state';
 import type { Painting } from './types';
-import { $, clamp, formatTime } from './utils';
+import { $, asset, clamp, formatTime } from './utils';
 
 const hudEl = $('hud'), hintEl = $('hint'), toastEl = $('toast');
 export const fadeEl = $('fade');
@@ -58,6 +58,9 @@ export function updateHud() {
   const hint = level.def.tutorial ? tutorialHint() : (level.def.intro && level.time < 8 ? level.def.intro : '');
   if (hint !== level.lastHint) { hintEl.innerHTML = hint; level.lastHint = hint; }
   actionBtn.classList.toggle('ready', !!P.swapTarget);
+  // The camera button: film camera icon in the cinematic view, magnifier with − / + in close / far
+  const mode = cameraMode();
+  document.querySelectorAll<HTMLElement>('.zoom-btn').forEach(b => { if (b.dataset.mode !== mode) b.dataset.mode = mode; });
   $('zoom-sign').textContent = zoom.target < 0.5 ? '-' : '+';
 }
 
@@ -66,7 +69,7 @@ function tutorialHint() {
   const level = game.level;
   if (!level.keys.has('g')) {
     return isTouch ? 'Drag the joystick to sneak around (hold <b>RUN</b> to run). Grab the <b>green keycard</b>!'
-                   : 'Move with <b>WASD</b> / <b>arrow keys</b> (hold <b>Shift</b> to run). <b>Scroll</b> to zoom. Grab the <b>green keycard</b>!';
+                   : 'Move with <b>WASD</b> / <b>arrow keys</b> (hold <b>Shift</b> to run). <b>Scroll</b> to change the camera. Grab the <b>green keycard</b>!';
   }
   if (level.doors.some(d => !d.open)) return 'Keycards open doors of the same color. Walk up to the <b>green door</b>.';
   if (level.stolen < level.total) {
@@ -145,4 +148,37 @@ export function showVictory() {
   ($('raccoon-sil') as HTMLImageElement).src = makeRaccoonSilhouette();
   showScreen('victory');
   Music.jingle('victory', 'menu');
+}
+
+/* ---------------------------------------------------------------------
+   MAIN MENU BACKDROP — the teal gallery wallpaper with a few paintings
+   hung on it. Every painting is the real artwork, except the Night Watch,
+   which shows your doodle.
+   --------------------------------------------------------------------- */
+// (sizes use min(…vh, …vw) so the paintings never crowd the logo on wider screens)
+const MENU_ART: { key: ArtKey; doodle?: boolean; place: string }[] = [
+  // left of the logo
+  { key: 'starry', place: 'left: 3%; top: 6%; height: min(30vh, 13.8vw); rotate: -2deg' },
+  { key: 'scream', place: 'left: 22.5%; top: 10%; height: min(22vh, 10.1vw); rotate: 2.5deg' },
+  { key: 'mona', place: 'left: 20%; top: 40%; height: min(34vh, 15.6vw); rotate: 1.5deg' },
+  { key: 'wave', place: 'left: 3%; top: 50%; height: min(22vh, 10.1vw); rotate: 2deg' },
+  // right of the logo
+  { key: 'venus', place: 'right: 3%; top: 6%; height: min(20vh, 9.2vw); rotate: 1.5deg' },
+  { key: 'pearl', place: 'right: 20%; top: 8%; height: min(28vh, 12.9vw); rotate: -2deg' },
+  { key: 'nightwatch', doodle: true, place: 'right: 13%; top: 43%; height: min(28vh, 12.9vw); rotate: -1deg' },
+  { key: 'sunflowers', place: 'right: 3%; top: 40%; height: min(22vh, 10.1vw); rotate: 2deg' },
+];
+
+export function buildMenuBackdrop() {
+  const wallpaper = drawWallpaper('#24605a', '#2f716a', '#1a4a45', false);
+  $('menu-bg').style.backgroundImage = `url(${wallpaper.toDataURL()})`;
+  $('menu-art').innerHTML = MENU_ART.map(({ key, doodle, place }) => {
+    const src = doodle ? asset(`assets/doodles/${key}.png`) : ART[key].url;
+    return `<div class="menu-painting" style="${place}; aspect-ratio: ${ART[key].aspect}"><img src="${src}" alt="${ART[key].title}"></div>`;
+  }).join('');
+  // If a real painting can't load (no internet), show the game's hand-drawn version instead
+  $('menu-art').querySelectorAll('img').forEach((img, i) => {
+    const { key } = MENU_ART[i];
+    img.addEventListener('error', () => { img.src = drawClassic(key, 256, Math.round(256 / ART[key].aspect)).toDataURL(); }, { once: true });
+  });
 }

@@ -51,6 +51,7 @@ export interface Raccoon {
 // ---- Things inside a level ----
 export interface WallBox { minX: number; maxX: number; minZ: number; maxZ: number; solid: boolean }
 
+// A wall that can fade out when it hides the raccoon (tall walls, and the low cutaway walls)
 export interface TallWall {
   group: THREE.Group;
   pos: THREE.Vector3;
@@ -99,7 +100,6 @@ export interface Checkpoint {
 export interface Roomba {
   root: THREE.Group;
   body: THREE.Group;
-  led: THREE.Mesh;
   vx: number; vz: number;            // velocity
   yaw: number;
   phase: number;
@@ -140,6 +140,7 @@ export interface Level {
   W: number; H: number;              // map size in squares
   walls: WallBox[];                  // collision boxes
   tallWalls: TallWall[];
+  lowWalls: TallWall[];               // the low "cutaway" walls (fade in the cinematic camera)
   doors: Door[];
   keycards: Keycard[];
   paintings: Painting[];
@@ -160,6 +161,7 @@ export interface Level {
   respawning: boolean;
   lastHint: string;
   blocked: (c: number, r: number) => boolean;
+  isTallWall: (c: number, r: number) => boolean;   // used by the cinematic camera
 }
 
 export type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'complete' | 'victory';

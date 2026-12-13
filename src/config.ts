@@ -28,7 +28,10 @@ export const MAX_PAINTING_LIGHTS = 4; // spotlights for decorative paintings (pa
 // (mouse wheel, − / + keys, or the zoom button). Offsets are relative to the raccoon.
 export const CAMERA_CLOSE = { offset: new THREE.Vector3(0, 3.4, 7.2), look: new THREE.Vector3(0, 1.3, -2.2), fov: 38 };  // low & cosy
 export const CAMERA_FAR   = { offset: new THREE.Vector3(0, 9.0, 8.5), look: new THREE.Vector3(0, 1.0, -1.0), fov: 45 };  // high, for planning
-export const CAMERA_START_ZOOM = 0;   // 0 = close, 1 = far
+// Cinematic: low, just behind and beside the raccoon, looking up at the walls and paintings.
+// It sits on the raccoon's right (offset x = 1.6) and slides over to the left when a wall is in the way.
+export const CAMERA_CINEMATIC = { offset: new THREE.Vector3(1.6, 1.3, 4.2), look: new THREE.Vector3(-0.2, 1.6, -1.2), fov: 48 };
+export const CAMERA_START_MODE = 'cinematic';   // the camera a new player starts with: 'cinematic', 'close' or 'far'
 
 /* ---------------------------------------------------------------------
    ENEMIES

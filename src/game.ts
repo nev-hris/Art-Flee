@@ -2,7 +2,7 @@
    GAME FLOW — starting levels, pausing, menus and the menu buttons
    ===================================================================== */
 import { LEVELS } from './config';
-import { startIntro, toggleZoom } from './camera';
+import { cameraMode, setCameraMode, startIntro, toggleZoom, type CameraMode } from './camera';
 import { sendToCheckpoint } from './gameplay';
 import { buildLevel } from './level';
 import { resetPlayer } from './player';
@@ -26,6 +26,19 @@ export function startLevel(index: number) {
   setHud(true);
   Music.play('level');
   Music.duck(false);
+}
+
+// The first time you play, ask which camera you like (the game waits behind a small card)
+export function askCamera() {
+  game.state = 'paused';
+  save.cameraPicked = true;            // only ever ask once
+  writeSave();
+  highlightCameraChoice();
+  showScreen('camera-pick');
+}
+function highlightCameraChoice() {
+  document.querySelectorAll<HTMLElement>('[data-action="pick-camera"]').forEach(b =>
+    b.classList.toggle('red', b.dataset.mode !== cameraMode()));
 }
 
 export function pauseGame() { game.state = 'paused'; showScreen('pause'); updateSwapPrompt(null); Music.duck(true); }
@@ -78,6 +91,11 @@ document.addEventListener('click', (e) => {
     case 'start': startLevel(Number(btn.dataset.level)); break;
     case 'pause': pauseGame(); break;
     case 'zoom': toggleZoom(); break;
+    case 'pick-camera':                  // try a camera from the "Pick your camera" card
+      setCameraMode(btn.dataset.mode as CameraMode);
+      highlightCameraChoice();
+      break;
+    case 'camera-done': resumeGame(); break;
     case 'resume': resumeGame(); break;
     case 'checkpoint': resumeGame(); sendToCheckpoint(); break;
     case 'restart': startLevel(game.level.index); break;

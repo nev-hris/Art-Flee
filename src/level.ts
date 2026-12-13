@@ -43,13 +43,14 @@ export function buildLevel(index: number) {
   const level: Level = game.level = {
     index, def, W, H,
     walls: [],         // collision boxes { minX, maxX, minZ, maxZ, solid }
-    tallWalls: [], doors: [], keycards: [], paintings: [], checkpoints: [], exit: null,
+    tallWalls: [], lowWalls: [], doors: [], keycards: [], paintings: [], checkpoints: [], exit: null,
     guards: [], roombas: [], doorAt: {}, safeUntil: 0,
     keys: new Set(), stolen: 0, total: 0, time: 0, lights: 0,
     start: new THREE.Vector3(), checkpoint: new THREE.Vector3(),
     center: new THREE.Vector3((W - 1) * CELL / 2, 0, (H - 1) * CELL / 2),
     respawning: false, lastHint: '',
     blocked: () => true,   // filled in just below
+    isTallWall: () => false,
   };
 
   const charAt = (c: number, r: number) => (rows[r] && rows[r][c]) || '#';
@@ -83,6 +84,7 @@ export function buildLevel(index: number) {
       tall[r][c] = !low;
     }
   }
+  level.isTallWall = (c, r) => !!(tall[r] && tall[r][c]);
 
   // ---- Floor ----
   // Dark "outside" ground so you never see an empty void
@@ -161,10 +163,14 @@ export function buildLevel(index: number) {
   // ---------------------------------------------------------------
 
   function addLowWall(p: THREE.Vector3) {
-    // Low "cutaway" wall: wood block with a chunky rounded cap and a gold rail
-    part(rbox(CELL, LOW_WALL_H - 0.08, CELL - 0.06, 0.04), M.wood, p.x, (LOW_WALL_H - 0.08) / 2, p.z, levelGroup);
-    part(rbox(CELL + 0.04, 0.16, CELL + 0.04, 0.07), M.woodDark, p.x, LOW_WALL_H - 0.04, p.z, levelGroup);
-    part(rbox(CELL, 0.06, 0.16, 0.03), M.gold, p.x, LOW_WALL_H + 0.06, p.z, levelGroup);
+    // Low "cutaway" wall: wood block with a chunky rounded cap and a gold rail.
+    // Its own group, so the cinematic camera can fade it out when it's in the way.
+    const group = new THREE.Group();
+    levelGroup.add(group);
+    part(rbox(CELL, LOW_WALL_H - 0.08, CELL - 0.06, 0.04), M.wood, p.x, (LOW_WALL_H - 0.08) / 2, p.z, group);
+    part(rbox(CELL + 0.04, 0.16, CELL + 0.04, 0.07), M.woodDark, p.x, LOW_WALL_H - 0.04, p.z, group);
+    part(rbox(CELL, 0.06, 0.16, 0.03), M.gold, p.x, LOW_WALL_H + 0.06, p.z, group);
+    level.lowWalls.push({ group, pos: p.clone(), alpha: 1, mats: null });
   }
 
   function addTallWall(p: THREE.Vector3, c: number, r: number, ch: string) {
@@ -389,10 +395,9 @@ export function buildLevel(index: number) {
       part(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 20), std(0x2e2c29, { roughness: 0.5 }), 0, 0.11, 0, body);
       part(new THREE.TorusGeometry(0.3, 0.02, 6, 24), new THREE.MeshStandardMaterial({ color: 0x3fb6ff, emissive: 0x3fb6ff, emissiveIntensity: 1.5 }), 0, 0.21, 0, body).rotation.x = Math.PI / 2;
     }
-    const led = part(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff5a3a, emissive: 0xff3a1a, emissiveIntensity: 2 }), 0, 0.26, 0.15, body);
     const v = ROOMBA.speed / Math.SQRT2;                      // moves diagonally
     const n = level.roombas.length;
-    level.roombas.push({ root, body, led, vx: n % 2 ? -v : v, vz: v, yaw: 0, phase: n });
+    level.roombas.push({ root, body, vx: n % 2 ? -v : v, vz: v, yaw: 0, phase: n });
   }
 
   function addGuard(route: [number, number][], kind?: DogKind) {

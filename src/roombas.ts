@@ -29,7 +29,6 @@ export function updateRoombas(dt: number) {
     rb.yaw += angleDiff(rb.yaw, Math.atan2(rb.vx, rb.vz)) * Math.min(1, dt * 6);
     rb.root.rotation.y = rb.yaw;
     rb.body.position.y = Math.abs(Math.sin(time * 9 + rb.phase)) * 0.025;   // bumpy little ride
-    rb.led.visible = Math.sin(time * 6 + rb.phase) > 0;
 
     if (canCatch && flatDist(pos, player) < ROOMBA.radius + PLAYER_RADIUS - 0.1) caught('Bonked by a Roomba!', 'bonk');
   }

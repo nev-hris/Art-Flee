@@ -13,22 +13,23 @@ A cozy 3D stealth game where a tiny raccoon burglar sneaks through a museum, swa
 - **Guard dogs** patrol with flashlights in their mouths, yip when they spot you, chase you and sniff around when they lose you
 - **Roombas** that bounce around the halls and bonk you back to the last checkpoint
 - **Keycards and doors**: green, blue, red and yellow
-- **Run** when it's safe, and **zoom** the camera in or out
+- **Run** when it's safe
+- **Three camera views**: a low **cinematic** camera (the default), plus **close** and **far** views for planning. You pick one the first time you play and can switch any time
 - **A newspaper ending** with the headline "Local museum robbed by artist with zero talent"
 - **Music and sound effects**, with separate volume sliders in Options
 - **Online leaderboard**: submit your fastest time for each level and see the top 10 (Supabase)
-- **Saves automatically** in your browser (localStorage): unlocked levels and volume
+- **Saves automatically** in your browser (localStorage): unlocked levels, volume and your camera view
 - **Desktop and mobile**: keyboard and mouse, or a touch joystick in landscape
 
 ## How to play
 
-| Action          | Desktop                               | Mobile (landscape)       |
-| --------------- | ------------------------------------- | ------------------------ |
-| Move            | WASD / arrow keys, or click the floor | Joystick                 |
-| Run             | Hold **Shift**                        | Hold **RUN**             |
-| Swap a painting | Hold **E** next to it                 | Hold **SWAP**            |
-| Zoom            | Mouse wheel, or **−** / **+**         | Zoom button next to SWAP |
-| Pause           | **Esc** or **P**                      | Pause button             |
+| Action          | Desktop                                      | Mobile (landscape)         |
+| --------------- | -------------------------------------------- | -------------------------- |
+| Move            | WASD / arrow keys, or click the floor        | Joystick                   |
+| Run             | Hold **Shift**                               | Hold **RUN**               |
+| Swap a painting | Hold **E** next to it                        | Hold **SWAP**              |
+| Change camera   | Camera button, mouse wheel, or **−** / **+** | Camera button next to SWAP |
+| Pause           | **Esc** or **P**                             | Pause button               |
 
 Paintings you can steal have a gold sparkle. Stay out of the flashlights: statues, benches and walls block the dogs' view.
 
@@ -81,7 +82,7 @@ src/
 ├── roombas.ts        ← roombas
 ├── gameplay.ts       ← keycards, doors, swapping paintings, checkpoints, exit
 ├── game.ts           ← starting levels, pausing, menu buttons
-├── camera.ts         ← camera follow, zoom, intro swoop
+├── camera.ts         ← camera follow, the 3 camera views, intro swoop
 ├── input.ts          ← keyboard, mouse, touch joystick and buttons
 ├── ui.ts             ← HUD, hints, level select, newspaper ending
 ├── sound.ts          ← sound effects and music

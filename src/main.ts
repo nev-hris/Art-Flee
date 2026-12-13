@@ -19,7 +19,7 @@ import './scene';
 import './materials';
 import './player';
 import { loadDoodles } from './art';
-import { updateCamera, updateMenuCamera } from './camera';
+import { intro, updateCamera } from './camera';
 import { updateGuards, loadDogTextures } from './guards';
 import { updateInteractions, updateLevelAnims, updateWallFade } from './gameplay';
 import { buildLevel } from './level';
@@ -28,8 +28,10 @@ import { P, resetPlayer, updatePlayer, useRaccoonModel } from './player';
 import { updateRoombas } from './roombas';
 import { renderer, scene, camera } from './scene';
 import { Music, Sound } from './sound';
+import { askCamera } from './game';
+import { save } from './save';
 import { game } from './state';
-import { showVictory, updateHud } from './ui';
+import { buildMenuBackdrop, showVictory, updateHud } from './ui';
 import { $ } from './utils';
 import './game';   // menu buttons and volume sliders
 
@@ -54,17 +56,24 @@ function loop() {
     game.raccoon.root.visible = game.time > level.safeUntil || Math.floor(game.time * 12) % 2 === 0;   // blink after being caught
     updateHud();
     updateCamera(dt);
+    if (!save.cameraPicked && intro.t >= 1) askCamera();   // first level ever: "Pick your camera"
+  } else if (game.state === 'paused') {
+    updateHud();                          // keeps the camera button icon right
+    updateCamera(dt);                     // so the "Pick your camera" card can show each view
   } else if (game.state === 'complete') {
     // little victory hop
     game.raccoon.body.position.y = Math.abs(Math.sin(game.time * 8)) * 0.3;
     game.raccoon.root.rotation.y += dt * 5;
     updateCamera(dt);
-  } else if (game.state === 'menu' || game.state === 'loading') {
-    updateMenuCamera(dt);
   }
 
   // stop the scribble sound as soon as you stop drawing
   if (P.scribbleSound && !(game.state === 'playing' && P.swapping)) { Sound.stop(P.scribbleSound); P.scribbleSound = null; }
+
+  // The menus sit on the wallpaper backdrop, so the 3D museum only draws outside them
+  const inMenu = game.state === 'menu' || game.state === 'loading';
+  menuBg.classList.toggle('hidden', !inMenu);
+  if (inMenu) return;
 
   updateLevelAnims(dt);
   updateWallFade(dt);
@@ -72,8 +81,10 @@ function loop() {
 }
 
 /* ---------------------------------------------------------------------
-   LOADING — load the 3D models, build Level 1 as the menu backdrop, and go!
+   LOADING — load the 3D models, build Level 1 so it's ready, and go!
    --------------------------------------------------------------------- */
+const menuBg = $('menu-bg');
+buildMenuBackdrop();
 const playBtn = $('play-btn') as HTMLButtonElement;
 playBtn.disabled = true;
 $('loading-note').textContent = 'Unlocking the museum…';
