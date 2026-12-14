@@ -11,7 +11,7 @@
 
 <body>
   <!-- The 3D canvas goes in here -->
-  <div id="game"></div>
+  <div id="game"><div id="vignette"></div></div>
 
   <!-- Main menu backdrop: gallery wallpaper with paintings (filled in by ui.ts) -->
   <div id="menu-bg"><div id="menu-art"></div></div>
@@ -89,6 +89,11 @@
       <button class="btn small red" data-action="reset-progress" id="reset-btn">Reset progress</button>
       <button class="btn small" data-action="options-back">Back</button>
     </div>
+  </div>
+
+  <!-- ===================== LOADING A LEVEL (only shows if its files aren't ready yet) ===================== -->
+  <div id="level-loading" class="screen hidden">
+    <div class="panel"><h2>Sneaking in…</h2></div>
   </div>
 
   <!-- ===================== PAUSE ===================== -->

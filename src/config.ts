@@ -23,6 +23,25 @@ export const SWAP_TIME = 1.2;         // seconds you must hold E to swap a paint
 export const SWAP_DISTANCE = 1.15;    // how close you must be to a painting
 export const PAINTING_Y = 2.0;        // height of the middle of each painting
 export const MAX_PAINTING_LIGHTS = 4; // spotlights for decorative paintings (paintings to steal always get one)
+export const PHONE_RESOLUTION = 1.5;  // how sharp phones and tablets draw the 3D view (1 = screen pixels, 2 = sharpest but slowest)
+
+/* ---------------------------------------------------------------------
+   LIGHTING — the moody museum look: a dim, warm room where the wall
+   lamps and picture lights do most of the lighting.
+   --------------------------------------------------------------------- */
+export const LIGHTING = {
+  ambient: 0.42,           // soft light from everywhere (lower = darker room)
+  ambientSky: 0xffd9b0,    // ...its warm colour from above
+  ambientGround: 0x2e1c14, // ...and the darker colour bouncing up from the floor
+  sun: 0.4,                // the overhead light that casts the shadows
+  exposure: 1.0,           // overall brightness of the final picture
+  paintingSpot: 1.8,       // painting spotlights (× their normal strength)
+  lampShade: 1.6,          // how bright the wall-lamp shades glow
+  wallGlow: 0.8,           // warm glow on the wallpaper around lamps & paintings (0 – 1)
+  playerLight: 6,          // soft warm light on the raccoon, from the camera's side, so you never lose him (0 = off)
+  floorTint: 0xc9ae96,     // multiplies the floor colour (0xffffff = unchanged, darker = darker floor)
+  vignette: 0.65,          // dark edges around the screen (0 = off, 1 = very dark)
+};
 
 // Camera: two framings, and the player can zoom between them
 // (mouse wheel, − / + keys, or the zoom button). Offsets are relative to the raccoon.
@@ -186,11 +205,11 @@ export const LEVELS: LevelDef[] = [
     art: ["starry", "pearl"],
     map: [
       '##p##P####p####P##p##',
-      '#...................#',
+      '#I.................I#',
       '#..H.....V.C.V...H..#',
       '#...................X',
       '##########G##########',
-      '#...................#',
+      '#I.................I#',
       '#.S.......O.......g.#',
       '#...................#',
       '#####################',
@@ -213,7 +232,7 @@ export const LEVELS: LevelDef[] = [
     art: ["wave", "scream", "sunflowers"],
     map: [
       '####P###p#####P#p##P###',
-      '#..........#..........#',
+      '#I........I#I........I#',
       '#..V....V..#...H...H..#',
       '#..........#..........#',
       '#....g.....G.C........#',
@@ -243,7 +262,7 @@ export const LEVELS: LevelDef[] = [
     art: ["kiss", "milkmaid", "wanderer"],
     map: [
       '##p#P#p###p#P#p###p#P#p##',
-      '#.......#.......#C......#',
+      '#I.....I#I.....I#C.....I#',
       '#.......#.......#.......#',
       '#..V....#...V...#...H...#',
       '#.......#.......#.......#',

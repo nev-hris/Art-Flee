@@ -4,7 +4,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { ART, KEY_COLORS, LEVELS, type ArtKey, type KeyLetter } from './config';
-import { doodles } from './art';
+import { doodles, loadDoodles } from './art';
 import { cameraMode, zoom } from './camera';
 import { drawClassic, drawStickFigure, drawWallpaper } from './drawings';
 import { actionBtn } from './input';
@@ -133,7 +133,8 @@ function makeRaccoonSilhouette() {
 }
 
 // The ending: a spinning newspaper with your doodles pinned to it
-export function showVictory() {
+export async function showVictory() {
+  await loadDoodles(Object.keys(ART) as ArtKey[]);   // usually already here from playing the levels
   game.state = 'victory';
   setHud(false);
   updateSwapPrompt(null);

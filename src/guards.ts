@@ -37,8 +37,9 @@ export const DOG_ORDER: DogKind[] = ['shiba', 'greyDog', 'tanDog'];   // used wh
 
 // Extra fur textures (the tan puppy)
 const dogTextures: Record<string, THREE.Texture> = {};
+let dogTexturesLoading: Promise<unknown> | null = null;
 export function loadDogTextures() {
-  return Promise.all(Object.values(DOGS).filter(d => d.texture).map(d => textureLoader.loadAsync(d.texture!).then(tex => {
+  return dogTexturesLoading ||= Promise.all(Object.values(DOGS).filter(d => d.texture).map(d => textureLoader.loadAsync(d.texture!).then(tex => {
     tex.flipY = false;                       // same convention as textures inside .glb files
     tex.colorSpace = THREE.SRGBColorSpace;
     dogTextures[d.texture!] = tex;

@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { PHONE_RESOLUTION } from './config';
 
 // Phones and tablets get touch controls and slightly cheaper shadows
 export const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 
 export const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? PHONE_RESOLUTION : 2));   // phones draw fewer pixels (smoother)
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -31,9 +32,12 @@ scene.environmentIntensity = 0.55;
 export const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
 camera.position.set(0, 20, 20);
 
-// Warm, cosy museum lighting (bright and soft, like a toy diorama)
-const hemiLight = new THREE.HemisphereLight(0xfff0dc, 0x5a3a2a, 1.7);
+// Museum lights. Their strengths and colours are set by LIGHTING in config.ts (see lighting.ts)
+export const hemiLight = new THREE.HemisphereLight(0xfff0dc, 0x5a3a2a, 1.7);
 scene.add(hemiLight);
+// A warm light that floats above the raccoon, so he stays easy to see in the dim rooms
+export const playerLight = new THREE.PointLight(0xffc98a, 0, 7, 1.4);
+scene.add(playerLight);
 export const sun = new THREE.DirectionalLight(0xffeedd, 1.5);   // a soft "skylight" that casts the shadows
 sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);

@@ -5,6 +5,7 @@ import { LEVELS } from './config';
 import { cameraMode, setCameraMode, startIntro, toggleZoom, type CameraMode } from './camera';
 import { sendToCheckpoint } from './gameplay';
 import { buildLevel } from './level';
+import { isLevelReady, loadLevel, preloadLevel } from './loading';
 import { resetPlayer } from './player';
 import { save, writeSave } from './save';
 import { orbit } from './scene';
@@ -14,7 +15,13 @@ import { buildHud, buildLevelSelect, setHud, showScreen, updateSwapPrompt } from
 import { closeLeaderboard, openLeaderboard } from './leaderboard/screens';
 import { $ } from './utils';
 
-export function startLevel(index: number) {
+let starting = false;
+export async function startLevel(index: number) {
+  if (starting) return;                       // ignore double taps while a level is loading
+  starting = true;
+  if (!isLevelReady(index)) showScreen('level-loading');   // only shows if the files aren't here yet
+  await loadLevel(index);
+  starting = false;
   buildLevel(index);
   resetPlayer();
   buildHud();
@@ -26,6 +33,7 @@ export function startLevel(index: number) {
   setHud(true);
   Music.play('level');
   Music.duck(false);
+  preloadLevel(index + 1);                    // get the next level ready while this one is played
 }
 
 // The first time you play, ask which camera you like (the game waits behind a small card)

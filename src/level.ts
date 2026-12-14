@@ -10,11 +10,14 @@ import {
 import { loadRealArt } from './art';
 import { canvasTexture, drawClassic, drawExitSign, drawFiller, drawPlaque } from './drawings';
 import { buildGuard, DOG_ORDER } from './guards';
-import { M, WALLPAPER, floorMats, glowMat, part, rbox, std } from './materials';
+import { M, PILLOW_COLORS, WALLPAPER, floorMats, glowMat, lampShadeMat, part, rbox, std } from './materials';
+import { setPaintingSpot } from './lighting';
 import { placeModel } from './models';
+import { buildSculpture, SCULPTURE_KINDS, STONE_KINDS } from './sculptures';
+import { mergeStatic } from './batching';
 import { levelGroup, scene, sun } from './scene';
 import { game } from './state';
-import type { DogKind, Door, Guard, Level, Painting, Zone } from './types';
+import type { DogKind, Door, Guard, Level, Painting, TallWall, Zone } from './types';
 
 scene.add(levelGroup);
 
@@ -24,8 +27,47 @@ const paperGeo = new THREE.PlaneGeometry(CELL, WALL_H);
 const glowGeo = new THREE.PlaneGeometry(1, 1);
 [tallWallGeo, paperGeo, glowGeo].forEach(g => { g.userData.shared = true; });
 
+// The column shaft: a cylinder with 20 rounded grooves ("flutes") pressed in, made once and shared
+const FLUTES = 20;
+let shaftGeo: THREE.CylinderGeometry | null = null;
+function flutedShaft() {
+  if (shaftGeo) return shaftGeo;
+  shaftGeo = new THREE.CylinderGeometry(0.26, 0.3, WALL_H - 0.6, FLUTES * 8, 1, true);
+  const pos = shaftGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const angle = Math.atan2(z, x);
+    const groove = Math.max(0, (-Math.cos(angle * FLUTES) - 0.15) / 0.85);  // 0 on the flat strips, 1 in the middle of a groove
+    const push = 1 - 0.06 * Math.sqrt(groove);                             // how deep the grooves are
+    pos.setX(i, x * push); pos.setZ(i, z * push);
+  }
+  shaftGeo.computeVertexNormals();
+  shaftGeo.userData.shared = true;
+  return shaftGeo;
+}
+
 // Is this map letter a keycard (g b r y)?
 const isKeyLetter = (ch: string): ch is KeyLetter => ch in KEY_COLORS;
+
+// A shuffled deck of the numbers 0 … size-1. next() deals one; when the deck runs out
+// it reshuffles, making sure the next card isn't the same as the one just dealt.
+class Deck {
+  private cards: number[] = [];
+  private last = -1;
+  constructor(private size: number) {}
+  next() {
+    if (!this.cards.length) {
+      this.cards = [...Array(this.size).keys()];
+      for (let i = this.cards.length - 1; i > 0; i--) {        // shuffle
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+      }
+      if (this.size > 1 && this.cards[this.cards.length - 1] === this.last) this.cards.unshift(this.cards.pop()!);
+    }
+    this.last = this.cards.pop()!;
+    return this.last;
+  }
+}
 
 // Remove the old level (and free the memory its shapes used)
 function clearLevel() {
@@ -37,6 +79,7 @@ function clearLevel() {
 
 export function buildLevel(index: number) {
   clearLevel();
+  let sofaCount = 0;                 // so each sofa in a level gets the next pillow colour
   const def = LEVELS[index];
   const rows = def.map;
   const W = rows[0].length, H = rows.length;
@@ -69,6 +112,34 @@ export function buildLevel(index: number) {
     const door = level.doorAt[c + ',' + r];
     return !!(door && !door.open);
   };
+
+  // ---- Rooms: floor squares joined together, split by walls and keycard doors ----
+  // Each room shuffles its own "decks" of exhibits and pedestal marbles, so a room never
+  // shows the same exhibit (or marble) twice until it has used all four, and the
+  // pairings are different every time a level loads.
+  const roomAt: number[][] = rows.map(() => []);
+  let roomCount = 0;
+  const isDoorCh = (ch: string) => isKeyLetter(ch.toLowerCase()) && ch === ch.toUpperCase();
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      const ch = rows[r][c];
+      if (roomAt[r][c] !== undefined || isSolid(ch) || isDoorCh(ch)) continue;
+      const todo = [[c, r]];                       // flood fill: spread to every connected floor square
+      roomAt[r][c] = roomCount;
+      while (todo.length) {
+        const [tc, tr] = todo.pop()!;
+        for (const [dx, dz] of DIRS) {
+          const nc = tc + dx, nr = tr + dz, nch = charAt(nc, nr);
+          if (roomAt[nr]?.[nc] !== undefined || isSolid(nch) || isDoorCh(nch)) continue;
+          roomAt[nr][nc] = roomCount;
+          todo.push([nc, nr]);
+        }
+      }
+      roomCount++;
+    }
+  }
+  const decks: Record<number, { exhibits: Deck; stones: Deck }> = {};
+  const roomDecks = (room: number) => decks[room] ||= { exhibits: new Deck(SCULPTURE_KINDS), stones: new Deck(STONE_KINDS) };
 
   // ---- Which walls are tall and which are low "cutaway" walls? ----
   // A wall is low if the square above it (north) is floor, or if it continues
@@ -128,7 +199,7 @@ export function buildLevel(index: number) {
       }
       else if (ch === 'S') { level.start.copy(p); }
       else if (ch === 'C') { addCheckpoint(p); }
-      else if (ch === 'V') { addSculpture(p, c + r); }
+      else if (ch === 'V') { addSculpture(p, c, r); }
       else if (ch === 'H') { addBench(p); }
       else if (ch === 'I') { addColumn(p); }
       else if (ch === '*') { addPlant(p, c + r); }
@@ -150,6 +221,25 @@ export function buildLevel(index: number) {
     solid.castShadow = solid.receiveShadow = true;
     levelGroup.add(solid);
   }
+
+  // ---- Batch the scenery: join pieces that never move (see batching.ts) ----
+  // A wall can only fade if the raccoon can ever stand north of it (the camera looks from the south).
+  // Walls that never fade are all joined together; the others are joined within their own wall,
+  // so each one can still fade on its own. Paintings you can steal stay separate (they change).
+  const keep = new Set<THREE.Object3D>(level.paintings.map(p => p.group));
+  const canFade = (w: TallWall) => {
+    const c = Math.round(w.pos.x / CELL), r = Math.round(w.pos.z / CELL);
+    for (let rr = 0; rr < r; rr++) for (let cc = c - 3; cc <= c + 3; cc++) if (!isSolid(charAt(cc, rr))) return true;
+    return false;
+  };
+  const staticWalls = new THREE.Group();
+  levelGroup.add(staticWalls);
+  level.tallWalls = level.tallWalls.filter(w => {
+    if (canFade(w)) { mergeStatic(w.group, keep); return true; }
+    staticWalls.attach(w.group);
+    return false;
+  });
+  mergeStatic(staticWalls, keep);
 
   // Point the "sun" at the level and size its shadow area to fit
   const size = Math.max(W, H) * CELL / 2 + 3;
@@ -205,7 +295,7 @@ export function buildLevel(index: number) {
         paintingPlaced = true;
         if (ch === 'P') addPainting(face, dx, dz, p, def.art[artIndex++] || 'mona', true);
         else addPainting(face, dx, dz, p, null, false, decorIndex++);
-      } else if ((c * 3 + r * 5 + dx + dz) % 2 === 0) {
+      } else if ((c * 3 + r * 5 + dx + dz) % 2 === 0 && !isDoorCh(charAt(nc, nr))) {   // no lamps inside doorways
         addSconce(face);
       }
     }
@@ -230,7 +320,7 @@ export function buildLevel(index: number) {
     const y = 2.7;
     part(rbox(0.16, 0.26, 0.06, 0.03), M.gold, 0, y - 0.1, 0.03, face);
     part(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), M.gold, 0, y, 0.12, face).rotation.x = Math.PI / 2;
-    part(new THREE.CylinderGeometry(0.09, 0.16, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffc77a, emissiveIntensity: 0.6, roughness: 0.6 }), 0, y + 0.08, 0.2, face);
+    part(new THREE.CylinderGeometry(0.09, 0.16, 0.22, 16), lampShadeMat, 0, y + 0.08, 0.2, face);
     const glow = new THREE.Mesh(glowGeo, glowMat);
     glow.scale.set(2.0, 2.0, 1);
     glow.position.set(0, y + 0.1, 0.03);
@@ -270,7 +360,9 @@ export function buildLevel(index: number) {
     // Light it: real spotlight for the first few paintings, a soft glow for the rest
     if (isTarget || level.lights < MAX_PAINTING_LIGHTS) {
       if (!isTarget) level.lights++;
-      const spot = new THREE.SpotLight(0xffd8a0, isTarget ? 34 : 20, 7, 0.6, 0.7, 1.6);
+      const spot = new THREE.SpotLight(0xffd8a0, 1, 7, 0.6, 0.7, 1.6);
+      spot.userData.baseIntensity = isTarget ? 34 : 20;
+      setPaintingSpot(spot);                      // strength depends on the lighting look (config.ts)
       spot.position.set(0, h / 2 + 0.6, 1.1);
       spot.target.position.set(0, -0.1, 0);
       group.add(spot, spot.target);
@@ -335,13 +427,13 @@ export function buildLevel(index: number) {
     const isVault = isExit && !!def.vault && spanX;
     const hex = isExit ? 0x2f9e5b : KEY_COLORS[color as KeyLetter].hex;
     const DOOR_H = isVault ? WALL_H - 0.4 : 2.6;
-    const sx = spanX ? CELL : 0.3, sz = spanX ? 0.3 : CELL;
 
     const mesh = new THREE.Group();
-    mesh.position.set(p.x, DOOR_H / 2, p.z);
     levelGroup.add(mesh);
     let halves: THREE.Group[] | null = null;
+    let leaves: THREE.Group[] | null = null;
     if (isVault) {
+      mesh.position.set(p.x, DOOR_H / 2, p.z);
       // Giant golden vault doors: two halves that slide apart
       halves = [-1, 1].map(side => {
         const half = new THREE.Group();
@@ -354,18 +446,24 @@ export function buildLevel(index: number) {
         return half;
       });
     } else {
-      part(rbox(sx, DOOR_H, sz, 0.1), std(hex, { roughness: 0.45, metalness: 0.15 }), 0, 0, 0, mesh);
-      // glowing keycard stripe across the middle of the door
-      part(rbox(spanX ? CELL * 0.8 : 0.36, 0.14, spanX ? 0.36 : CELL * 0.8, 0.06),
-        new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 1.5 }), 0, 0.3, 0, mesh);
-      // Wooden lintel with a gold trim over the doorway
-      part(rbox(spanX ? CELL + 0.1 : 0.55, 0.32, spanX ? 0.55 : CELL + 0.1, 0.1), M.woodDark, p.x, DOOR_H + 0.16, p.z, levelGroup);
-      part(rbox(spanX ? CELL + 0.1 : 0.58, 0.05, spanX ? 0.58 : CELL + 0.1, 0.02), M.gold, p.x, DOOR_H + 0.33, p.z, levelGroup);
-    }
+      // Grand museum doorway: two panelled doors that swing open, a carved wooden
+      // frame, and a glowing half-moon window above in the keycard's colour.
+      // Everything is built as if the door faces south (+Z), then turned to fit.
+      const turn = spanX ? 0 : Math.PI / 2;
+      mesh.position.set(p.x, 0, p.z);
+      mesh.rotation.y = turn;
+      leaves = [-1, 1].map(side => addDoorLeaf(mesh, side, hex, DOOR_H));
 
+      const frame = new THREE.Group();
+      frame.position.copy(mesh.position);
+      frame.rotation.y = turn;
+      levelGroup.add(frame);
+      addDoorFrame(frame, c, r, spanX, hex, DOOR_H);
+      mergeStatic(frame);
+    }
     const box = boxFor(p, CELL / 2);
     level.walls.push(box);
-    const door: Door = { color, mesh, halves, box, open: false, openT: 0, deniedAt: -99, pos: p.clone() };
+    const door: Door = { color, mesh, halves, leaves, swing: 1, box, open: false, openT: 0, deniedAt: -99, pos: p.clone() };
     if (!isExit) level.doorAt[c + ',' + r] = door;
 
     if (isVault) {
@@ -377,11 +475,116 @@ export function buildLevel(index: number) {
     } else if (isExit) {
       // Green EXIT sign hanging above the doorway, facing the camera
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.52), new THREE.MeshBasicMaterial({ map: canvasTexture(drawExitSign(false)) }));
-      sign.position.set(p.x - 0.4, DOOR_H + 0.5, p.z + CELL / 2 + 0.02);
+      sign.position.set(p.x - 0.4, DOOR_H + 0.62, p.z + CELL / 2 + 0.02);
       levelGroup.add(sign);
       level.exit = door;
     } else {
       level.doors.push(door);
+    }
+  }
+
+  // One door of the pair. Its hinge sits at the side of the doorway; the door reaches to the middle.
+  // Painted in the keycard colour, with raised panels, gold beading, a brass kick plate and a handle.
+  function addDoorLeaf(parent: THREE.Group, side: number, hex: number, DOOR_H: number) {
+    const HINGE_X = 0.8, W = 0.8, T = 0.1;          // W = HINGE_X, so the two doors meet in the middle
+    const leaf = new THREE.Group();
+    leaf.position.x = side * HINGE_X;
+    parent.add(leaf);
+    const mid = -side * W / 2;                      // centre of the door, measured from the hinge
+    const paint = std(hex, { roughness: 0.45, metalness: 0.1 });
+    const panel = std(new THREE.Color(hex).multiplyScalar(0.72), { roughness: 0.5, metalness: 0.1 });
+    part(rbox(W, DOOR_H, T, 0.04), paint, mid, DOOR_H / 2, 0, leaf);
+    for (const f of [-1, 1]) {                       // both faces of the door
+      const z = f * T / 2;
+      // tall upper panel and short lower panel, each sitting in a thin gold bead
+      for (const [ph, py] of [[1.15, 1.72], [0.62, 0.62]]) {
+        part(rbox(0.54, ph + 0.08, 0.02, 0.01), M.gold, mid, py, z, leaf);
+        part(rbox(0.48, ph, 0.05, 0.03), panel, mid, py, z, leaf);
+      }
+      part(rbox(W - 0.12, 0.14, 0.02, 0.01), M.gold, mid, 0.14, z, leaf);                       // brass kick plate
+      const hx = -side * (W - 0.1);
+      part(rbox(0.07, 0.26, 0.02, 0.01), M.goldDark, hx, 1.15, z, leaf);                       // handle backplate
+      part(new THREE.CapsuleGeometry(0.025, 0.16, 3, 8), M.gold, hx, 1.15, z + f * 0.05, leaf); // handle
+    }
+    for (const hy of [0.45, DOOR_H - 0.45]) {        // hinges
+      part(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), M.goldDark, 0, hy, 0, leaf);
+    }
+    mergeStatic(leaf);
+    return leaf;
+  }
+
+  // The doorway around the doors: wooden pillars with gold tops, a lintel across,
+  // and a glowing half-moon window with gold spokes in the keycard colour.
+  function addDoorFrame(frame: THREE.Group, c: number, r: number, spanX: boolean, hex: number, DOOR_H: number) {
+    // Which map square lies in front of each face of the doorway (local +Z and -Z)?
+    const ahead = (f: number) => spanX ? charAt(c, r + f) : charAt(c + f, r);
+    // Are the walls beside the doorway tall gallery walls? (then the space above gets filled in)
+    const tallSides = spanX ? !!(tall[r]?.[c - 1] && tall[r]?.[c + 1]) : !!(tall[r - 1]?.[c] && tall[r + 1]?.[c]);
+
+    const glass = new THREE.MeshStandardMaterial({
+      color: hex, emissive: hex, emissiveIntensity: 1.1, roughness: 0.3,
+      transparent: true, opacity: 0.88, side: THREE.DoubleSide,
+    });
+    const reader = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 1.6 });
+
+    const LY = DOOR_H + 0.12;                         // height of the beam over the doors
+    if (tallSides) {
+      // In a tall wall: a classic door surround on each wall face that looks into a room
+      for (const f of [-1, 1]) {
+        if (isSolid(ahead(f))) continue;
+        const z = f * (CELL / 2 + 0.05);
+        for (const s of [-1, 1]) {
+          const x = s * (CELL / 2 + 0.14);
+          part(rbox(0.32, 0.3, 0.16, 0.04), M.woodDark, x, 0.15, z, frame);                                      // base block
+          part(rbox(0.22, DOOR_H - 0.3, 0.1, 0.04), M.wood, x, 0.3 + (DOOR_H - 0.3) / 2, z, frame);             // pillar
+          part(rbox(0.12, DOOR_H - 0.8, 0.02, 0.01), M.woodLight, x, 0.3 + (DOOR_H - 0.3) / 2, z + f * 0.05, frame); // inset strip
+        }
+        part(rbox(CELL + 0.62, 0.24, 0.18, 0.06), M.woodDark, 0, LY, z, frame);                                 // beam
+        part(rbox(CELL + 0.66, 0.05, 0.22, 0.02), M.gold, 0, LY - 0.11, z, frame);                              // gold bands
+        part(rbox(CELL + 0.7, 0.05, 0.24, 0.02), M.gold, 0, LY + 0.13, z, frame);
+        // glowing keycard reader on the right-hand pillar (as you face the door)
+        const rx = -f * (CELL / 2 + 0.14);
+        part(rbox(0.16, 0.24, 0.04, 0.02), M.furDark, rx, 1.0, z + f * 0.06, frame);
+        part(rbox(0.1, 0.05, 0.03, 0.01), reader, rx, 1.05, z + f * 0.08, frame).castShadow = false;
+      }
+      // the doors sit in the middle of the wall: a beam over them and a carved panel up to the ceiling
+      part(rbox(CELL, 0.24, 0.3, 0.04), M.woodDark, 0, LY, 0, frame);
+      part(rbox(CELL, WALL_H - DOOR_H - 0.24, 0.24, 0.04), M.woodDark, 0, (WALL_H + DOOR_H + 0.24) / 2, 0, frame);
+    } else {
+      // Between low walls: a free-standing gateway — two pillars rising out of the walls and a beam on top
+      for (const s of [-1, 1]) {
+        const x = s * (CELL / 2 + 0.3);                // far enough out that the base stays hidden inside the low wall
+        part(rbox(0.4, 0.34, 0.46, 0.05), M.woodDark, x, 0.17, 0, frame);                                        // base
+        part(rbox(0.32, DOOR_H - 0.34, 0.36, 0.05), M.wood, x, 0.34 + (DOOR_H - 0.34) / 2, 0, frame);           // pillar
+        for (const f of [-1, 1]) {
+          part(rbox(0.2, DOOR_H - 1.3, 0.02, 0.01), M.woodLight, x, 1.05 + (DOOR_H - 1.3) / 2, f * 0.18, frame); // inset strip
+          if (s === -f) {                                                                                         // keycard reader
+            part(rbox(0.16, 0.24, 0.04, 0.02), M.furDark, x, 1.0, f * 0.19, frame);
+            part(rbox(0.1, 0.05, 0.03, 0.01), reader, x, 1.05, f * 0.21, frame).castShadow = false;
+          }
+        }
+        part(rbox(0.42, 0.14, 0.46, 0.04), M.gold, x, DOOR_H - 0.07, 0, frame);                                  // gold top
+      }
+      part(rbox(CELL + 1.0, 0.24, 0.5, 0.06), M.woodDark, 0, LY, 0, frame);                                     // beam
+      part(rbox(CELL + 1.04, 0.05, 0.54, 0.02), M.gold, 0, LY - 0.11, 0, frame);
+      part(rbox(CELL + 1.08, 0.05, 0.58, 0.02), M.gold, 0, LY + 0.13, 0, frame);
+    }
+
+    // Half-moon window ("fanlight") sitting on the lintel
+    const R = 0.72, FY = DOOR_H + 0.24;
+    // Over a tall wall the glass sits on both faces of the carved panel; on a gateway, one pane in the middle
+    const faces = tallSides ? [-1, 1] : [0];
+    for (const f of faces) {
+      const z = f * 0.14;
+      part(new THREE.CircleGeometry(R, 32, 0, Math.PI), glass, 0, FY, z, frame).castShadow = false;   // glass
+      part(new THREE.TorusGeometry(R + 0.03, tallSides ? 0.05 : 0.07, 8, 32, Math.PI), M.gold, 0, FY, z, frame);   // arch rim
+      part(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 20), M.gold, 0, FY, z, frame).rotation.x = Math.PI / 2;   // sunburst hub
+      for (let i = 1; i < 5; i++) {                                                                       // spokes
+        const a = i * Math.PI / 5;
+        const spoke = part(rbox(R - 0.16, 0.03, 0.04, 0.01), M.gold, Math.cos(a) * (R + 0.16) / 2, FY + Math.sin(a) * (R + 0.16) / 2, z, frame);
+        spoke.rotation.z = a;
+      }
+      part(rbox(0.2, 0.26, 0.16, 0.03), M.gold, 0, FY + R + 0.08, z, frame);                              // keystone
     }
   }
 
@@ -423,48 +626,33 @@ export function buildLevel(index: number) {
     level.checkpoints.push({ pos: p.clone(), pad, padMat, active: false });
   }
 
-  // Cream marble pedestal with one of three cute exhibits on top
-  function addSculpture(p: THREE.Vector3, n: number) {
-    const g = new THREE.Group();
+  // Cream marble pedestal with one of three cute exhibits on top (built in sculptures.ts)
+  function addSculpture(p: THREE.Vector3, c: number, r: number) {
+    const room = roomDecks(roomAt[r][c]);
+    const g = buildSculpture(room.exhibits.next(), room.stones.next());
     g.position.copy(p);
     levelGroup.add(g);
-    part(rbox(0.72, 0.95, 0.72, 0.08), M.marble, 0, 0.475, 0, g);
-    part(rbox(0.86, 0.12, 0.86, 0.05), M.marble, 0, 1.0, 0, g);
-    part(rbox(0.86, 0.12, 0.86, 0.05), M.marble, 0, 0.06, 0, g);
-    const kind = n % 3;
-    if (kind === 0) {             // marble bust
-      part(rbox(0.5, 0.22, 0.3, 0.1), M.marble, 0, 1.17, 0, g);
-      part(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 12), M.marble, 0, 1.32, 0, g);
-      part(new THREE.SphereGeometry(0.17, 20, 16), M.marble, 0, 1.5, 0, g);
-      part(new THREE.SphereGeometry(0.035, 10, 8), M.marble, 0, 1.49, 0.17, g);                  // nose
-      part(new THREE.SphereGeometry(0.1, 14, 10), M.marble, 0, 1.64, -0.08, g);                  // hair bun
-    } else if (kind === 1) {      // greek vase (smooth lathe shape)
-      const pts = [[0, 0], [0.1, 0], [0.13, 0.05], [0.2, 0.2], [0.21, 0.32], [0.15, 0.45], [0.09, 0.52], [0.11, 0.58], [0, 0.58]]
-        .map(([x, y]) => new THREE.Vector2(x, y));
-      part(new THREE.LatheGeometry(pts, 24), M.terracotta, 0, 1.06, 0, g);
-      part(new THREE.TorusGeometry(0.205, 0.02, 8, 24), M.woodDark, 0, 1.36, 0, g).rotation.x = Math.PI / 2;
-    } else {                      // golden egg on a teal cushion
-      part(rbox(0.42, 0.1, 0.42, 0.05), M.teal, 0, 1.11, 0, g);
-      part(new THREE.SphereGeometry(0.17, 20, 16), M.gold, 0, 1.36, 0, g).scale.set(1, 1.3, 1);
-      part(new THREE.TorusGeometry(0.155, 0.02, 8, 24), M.teal, 0, 1.36, 0, g).rotation.x = Math.PI / 2;
-    }
     level.walls.push(boxFor(p, 0.4));
   }
 
-  // Velvet museum bench (KayKit sofa, recoloured)
+  // Velvet museum bench (KayKit sofa, recoloured). Each sofa gets its own pillow colour.
   function addBench(p: THREE.Vector3) {
-    if (!placeModel('bench', p.x, 0, p.z, 0, null, 0.6)) {
+    const bench = placeModel('bench', p.x, 0, p.z, 0, null, 0.6);
+    if (bench) {
+      const pick = (sofaCount++ * 3 + level.index) % PILLOW_COLORS.length;   // mixed up a little per level
+      bench.traverse(o => { if (o.name === 'pillows') (o as THREE.Mesh).material = PILLOW_COLORS[pick]; });
+    } else {
       part(rbox(1.7, 0.42, 0.8, 0.15), M.velvet, p.x, 0.25, p.z, levelGroup);
       part(rbox(1.7, 0.5, 0.25, 0.12), M.velvet, p.x, 0.6, p.z - 0.3, levelGroup);
     }
     level.walls.push(boxFor(p, 0.9, 0.5));
   }
 
-  // Chunky cream column with rounded base and top
+  // Chunky beige column with rounded base and top, and fluted (grooved) like a Corinthian column
   function addColumn(p: THREE.Vector3) {
-    part(rbox(0.8, 0.3, 0.8, 0.08), M.marble, p.x, 0.15, p.z, levelGroup);
-    part(new THREE.CylinderGeometry(0.26, 0.3, WALL_H - 0.6, 24), M.marble, p.x, WALL_H / 2, p.z, levelGroup);
-    part(rbox(0.8, 0.3, 0.8, 0.08), M.marble, p.x, WALL_H - 0.15, p.z, levelGroup);
+    part(rbox(0.8, 0.3, 0.8, 0.08), M.columnTrim, p.x, 0.15, p.z, levelGroup);
+    part(flutedShaft(), M.column, p.x, WALL_H / 2, p.z, levelGroup);
+    part(rbox(0.8, 0.3, 0.8, 0.08), M.columnTrim, p.x, WALL_H - 0.15, p.z, levelGroup);
     level.walls.push(boxFor(p, 0.4));
   }
 

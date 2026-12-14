@@ -26,11 +26,16 @@ export const M = {
   wallCore: std(0x3a241a, { roughness: 0.9 }),
   wallCap: std(0x4e2a1a, { roughness: 0.7 }),
   marble: std(0xf1e9dc, { roughness: 0.45 }),
+  column: std(0xd2bc98, { roughness: 0.6 }),        // warm beige stone for the columns
+  columnTrim: std(0xc4ab84, { roughness: 0.6 }),    // a touch darker for their base and top
   terracotta: std(0xc8703f, { roughness: 0.6 }),
   teal: std(0x2e7a72, { roughness: 0.5 }),
   velvet: std(0x9a2232, { roughness: 0.85 }),
   outside: new THREE.MeshBasicMaterial({ color: 0x1a1d29 }),   // night-time street outside the museum
 };
+
+// Sofa pillow colours: deep tan, mustard, chocolate brown and the original teal
+export const PILLOW_COLORS = [0x8f7552, 0x9c7420, 0x4a2e1d, 0x2e7069].map(c => std(c, { roughness: 0.85 }));
 
 // Textures made once and shared
 const TEX = {
@@ -47,6 +52,8 @@ export const floorMats = {
   wood: std(0xffffff, { map: TEX.wood, roughness: 0.55 }),
   honey: std(0xffffff, { map: TEX.honey, roughness: 0.55 }),
 };
+// The cream shade of the wall lamps (shared, so the lighting can brighten them all at once)
+export const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffc77a, emissiveIntensity: 0.6, roughness: 0.6 });
 export const glowMat = new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0xffb46a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
 
 // Rounded boxes give everything the chunky, soft "toy" look. Same sizes share one geometry.

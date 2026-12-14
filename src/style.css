@@ -33,6 +33,11 @@ html, body {
 #game canvas { display: block; }
 #game { opacity: 0; transition: opacity .8s; }   /* hidden while loading */
 #game.ready { opacity: 1; }
+/* Dark edges around the 3D view. How dark is set by "vignette" in LIGHTING (config.ts) */
+#vignette {
+  position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(18, 9, 5, var(--vignette, 0)) 100%);
+}
 .hidden { display: none !important; }
 h2 { font-family: inherit; font-weight: normal; }
 

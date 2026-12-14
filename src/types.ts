@@ -63,6 +63,8 @@ export interface Door {
   color: string;                     // keycard letter, or 'exit'
   mesh: THREE.Group;
   halves: THREE.Group[] | null;      // only the golden vault doors have two halves
+  leaves: THREE.Group[] | null;      // the two panelled doors that swing open (all the other doors)
+  swing: 1 | -1;                     // which way the doors swing (away from the raccoon)
   box: WallBox;
   open: boolean;
   openT: number;                     // 0 → 1 while the door opens

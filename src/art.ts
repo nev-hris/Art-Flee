@@ -12,8 +12,10 @@ const imageLoader = new THREE.ImageLoader();
 // Your own hand-drawn decoys: public/assets/doodles/<key>.png (e.g. mona.png).
 // The game uses them instead of the generated stick figure.
 export const doodles: Partial<Record<ArtKey, { texture: THREE.Texture; url: string }>> = {};
-export function loadDoodles() {
-  for (const key of Object.keys(ART) as ArtKey[]) {
+// Load the doodles for these paintings (each one only once). Resolves when they're ready.
+const doodleLoading: Partial<Record<ArtKey, Promise<void>>> = {};
+export function loadDoodles(keys: ArtKey[]) {
+  return Promise.all(keys.map(key => doodleLoading[key] ||= new Promise<void>(done => {
     const url = asset(`assets/doodles/${key}.png`);
     imageLoader.load(url, (img) => {
       // Put the doodle on cream paper, so any unpainted (see-through) edges don't show up black
@@ -25,8 +27,9 @@ export function loadDoodles() {
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       doodles[key] = { texture: tex, url };
-    }, undefined, () => {});
-  }
+      done();
+    }, undefined, () => done());          // missing doodle: the game draws a stick figure instead
+  })));
 }
 
 // Load the real painting image from Wikimedia Commons; call onReady(texture) when it's ready.

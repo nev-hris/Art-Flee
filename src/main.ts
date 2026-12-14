@@ -4,6 +4,7 @@
    The other files in src/ each handle one part of the game:
      config.ts    settings and level maps (the one to edit!)
      scene.ts     renderer, camera, lights        materials.ts  colors & textures
+     lighting.ts  the museum's moody lighting
      level.ts     builds the museum from a map    player.ts     the raccoon
      guards.ts    dog guards                      roombas.ts    roombas
      gameplay.ts  keycards, doors, swaps, exit    game.ts       menus & starting levels
@@ -11,6 +12,7 @@
      ui.ts        HUD, menus, newspaper ending    sound.ts      sound effects & music
      drawings.ts  everything drawn on a canvas    art.ts        painting images & doodles
      models.ts    loads the 3D models             collision.ts  walls stop you
+     loading.ts   each level loads only what it uses
    ===================================================================== */
 import * as THREE from 'three';
 // (the order of these first imports decides what gets set up first)
@@ -18,12 +20,14 @@ import './sound';
 import './scene';
 import './materials';
 import './player';
-import { loadDoodles } from './art';
 import { intro, updateCamera } from './camera';
-import { updateGuards, loadDogTextures } from './guards';
+import { updateGuards } from './guards';
 import { updateInteractions, updateLevelAnims, updateWallFade } from './gameplay';
+import { LEVELS } from './config';
 import { buildLevel } from './level';
-import { models, loadModels } from './models';
+import { updatePlayerLight } from './lighting';
+import { models } from './models';
+import { loadLevel, preloadLevel } from './loading';
 import { P, resetPlayer, updatePlayer, useRaccoonModel } from './player';
 import { updateRoombas } from './roombas';
 import { renderer, scene, camera } from './scene';
@@ -77,6 +81,7 @@ function loop() {
 
   updateLevelAnims(dt);
   updateWallFade(dt);
+  updatePlayerLight(game.raccoon.root.position);
   renderer.render(scene, camera);
 }
 
@@ -89,8 +94,8 @@ const playBtn = $('play-btn') as HTMLButtonElement;
 playBtn.disabled = true;
 $('loading-note').textContent = 'Unlocking the museum…';
 loop();
-loadDoodles();
-Promise.all([loadModels(), loadDogTextures(), document.fonts.load('40px GameFont').catch(() => {})]).then(() => {
+// Only Level 1's files are needed to open the menu (see loading.ts)
+Promise.all([loadLevel(0), document.fonts.load('40px GameFont').catch(() => {})]).then(() => {
   if (models.raccoon) useRaccoonModel(models.raccoon);   // swap the simple-shapes raccoon for your model
   buildLevel(0);
   resetPlayer();
@@ -99,4 +104,5 @@ Promise.all([loadModels(), loadDogTextures(), document.fonts.load('40px GameFont
   playBtn.disabled = false;
   $('loading-note').textContent = '';
   if (location.hash === '#victory') showVictory();   // preview the ending: open the game with #victory at the end of the address
+  preloadLevel(Math.min(save.unlocked, LEVELS.length) - 1);   // the level "Play" will start, in the background
 });

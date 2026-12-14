@@ -188,8 +188,16 @@ export function updateLevelAnims(dt: number) {
   }
   for (const d of [...level.doors, level.exit]) {
     if (!d || !d.open || d.openT >= 1) continue;
+    if (d.openT === 0 && d.leaves) {
+      // swing the doors away from the raccoon, like pushing them open
+      d.swing = d.mesh.worldToLocal(game.raccoon.root.position.clone()).z > 0 ? 1 : -1;
+    }
     d.openT = Math.min(1, d.openT + dt * 1.4);
-    if (d.halves) {                                  // vault doors slide apart
+    if (d.leaves) {                                  // panelled doors swing open on their hinges
+      const a = ease(d.openT) * Math.PI / 2 * d.swing;
+      d.leaves[0].rotation.y = a;
+      d.leaves[1].rotation.y = -a;
+    } else if (d.halves) {                                  // vault doors slide apart
       d.halves[0].position.x = -CELL / 4 - ease(d.openT) * CELL / 2;
       d.halves[1].position.x = CELL / 4 + ease(d.openT) * CELL / 2;
     } else {
