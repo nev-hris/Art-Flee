@@ -998,3 +998,6 @@ body.touch #zoom-btn {
 #no-3d a {
   color: var(--crimson);
 }
+#no-3d h2 {
+  font-size: clamp(20px, 5vmin, 34px);
+}
