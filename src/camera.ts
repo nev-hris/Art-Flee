@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { CAMERA_CINEMATIC, CAMERA_CLOSE, CAMERA_FAR, CAMERA_START_MODE, CELL } from './config';
 import { save, writeSave } from './save';
-import { camera, orbit } from './scene';
+import { camera } from './scene';
 import { game } from './state';
 import { toast } from './ui';
 import { clamp, ease } from './utils';
@@ -101,7 +101,6 @@ function sideBlocked(p: THREE.Vector3, side: number) {
 }
 
 export function updateCamera(dt: number) {
-  if (game.debugOrbit) { orbit.update(); return; }
   const p = game.raccoon.root.position;
 
   // Pick the cinematic side: only switch when this side is blocked and the other one isn't

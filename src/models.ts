@@ -17,6 +17,7 @@ const MODEL_FILES = {
   cabinet:    'assets/models/kk_cabinet_medium_decorated.glb', // KayKit
   roomba:     'assets/models/roomba.glb',            // low poly vacuum cleaner
   policeHat:  'assets/models/police_hat.glb',        // police hat for the Shiba guards
+  flashlight: 'assets/models/flashlight.glb',        // held in the guards' mouths (made in Blender)
   raccoon:    'assets/models/raccoon.glb',           // the main character (made in Blender)
   shiba:      'assets/models/shiba.glb',             // Shiba guard (1 m tall, faces forward)
   greyDog:    'assets/models/grey_dog.glb',          // grey puppy guard (1 m tall, faces forward)
@@ -28,6 +29,7 @@ export type ModelName = keyof typeof MODEL_FILES;
 const MODEL_FIX: Partial<Record<ModelName, { rotateY: number; width: number }>> = {
   roomba:    { rotateY: -Math.PI / 2, width: 0.85 },
   policeHat: { rotateY: -Math.PI / 2, width: 0.62 },
+  flashlight: { rotateY: Math.PI, width: 0.4 },   // width = its length here
 };
 function fixModel(model: THREE.Object3D, fix: { rotateY: number; width: number }) {
   model.rotation.y = fix.rotateY || 0;

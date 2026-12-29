@@ -2,16 +2,14 @@
    INPUT — keyboard, click-to-move, mouse wheel, touch joystick and buttons
    ===================================================================== */
 import * as THREE from 'three';
-import { DEBUG } from './config';
 import { toggleZoom, zoomBy } from './camera';
 import { pauseGame, resumeGame } from './game';
-import { completeLevel, sendToCheckpoint } from './gameplay';
 import { closeLeaderboard, isLeaderboardOpen } from './leaderboard/screens';
 import { P } from './player';
-import { camera, orbit, renderer, scene } from './scene';
+import { camera, isTouch, renderer, scene } from './scene';
 import { Music, Sound } from './sound';
 import { game } from './state';
-import { showScreen, toast } from './ui';
+import { showScreen } from './ui';
 import { $ } from './utils';
 
 // Which keys are held right now
@@ -40,21 +38,13 @@ window.addEventListener('keydown', (e) => {
     }
     else if (game.state === 'menu') showScreen('menu');
   }
-  if (DEBUG && e.code === 'KeyC' && game.state === 'playing') {
-    game.debugOrbit = !game.debugOrbit;
-    orbit.enabled = game.debugOrbit;
-    orbit.target.copy(game.raccoon.root.position);
-    toast(game.debugOrbit ? 'Debug camera ON (drag to orbit)' : 'Debug camera OFF');
-  }
-  if (DEBUG && e.code === 'KeyT' && game.state === 'playing') sendToCheckpoint();
-  if (DEBUG && e.code === 'KeyN' && game.state === 'playing') completeLevel(true);   // skip the level (can't go on the leaderboard)
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(0.25);    // zoom out
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(-0.25);        // zoom in
 });
 window.addEventListener('keyup', (e) => { if (KEYMAP[e.code]) input[KEYMAP[e.code]] = false; });
 window.addEventListener('blur', () => { for (const k in input) input[k as InputName] = false; });
 
-// ---- Click-to-move (mouse only) ----
+// ---- Click-to-move (mouse, or tapping a laptop's touchscreen; phones have the joystick) ----
 const raycaster = new THREE.Raycaster();
 const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 // the yellow ring that shows where you clicked
@@ -64,7 +54,7 @@ clickMarker.rotation.x = -Math.PI / 2;
 scene.add(clickMarker);
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (game.state !== 'playing' || game.debugOrbit || e.pointerType !== 'mouse' || e.button !== 0) return;
+  if (game.state !== 'playing' || (isTouch && e.pointerType !== 'mouse') || e.button !== 0) return;
   const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const hit = new THREE.Vector3();
@@ -79,7 +69,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 
 // ---- Mouse wheel zoom ----
 renderer.domElement.addEventListener('wheel', (e) => {
-  if (game.state !== 'playing' || game.debugOrbit) return;
+  if (game.state !== 'playing') return;
   e.preventDefault();
   zoomBy(Math.sign(e.deltaY) * 0.15);
 }, { passive: false });

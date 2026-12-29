@@ -30,13 +30,13 @@ export function resolveCollisions(pos: THREE.Vector3, radius: number) {
   }
 }
 
-// Is there a clear line between two points? (walls, closed doors and props block it)
+// Is there a clear line between two points? (walls, closed doors and props block it, ropes don't)
 export function lineOfSight(a: THREE.Vector3, b: THREE.Vector3) {
   const steps = Math.ceil(flatDist(a, b) / 0.25);
   for (let i = 1; i < steps; i++) {
     const t = i / steps, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
     for (const w of game.level.walls) {
-      if (w.solid && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) return false;
+      if (w.solid && !w.seeThrough && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) return false;
     }
   }
   return true;

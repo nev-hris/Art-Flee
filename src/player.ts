@@ -86,8 +86,9 @@ function buildRaccoonFromModel(template: THREE.Object3D): Raccoon {
   const model = template.clone();
   const box = new THREE.Box3().setFromObject(model);
   const s = RACCOON_HEIGHT / (box.max.y - box.min.y);
+  const soles = new THREE.Box3().setFromObject(model, true).min.y;   // exact lowest point (the quick box above is a bit too big, which left him floating)
   model.scale.setScalar(s);
-  model.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
+  model.position.set(-(box.min.x + box.max.x) / 2 * s, -soles * s, -(box.min.z + box.max.z) / 2 * s);
   body.add(model);
   root.updateMatrixWorld(true);
 
@@ -309,8 +310,8 @@ function animateRaccoon(dt: number, speed: number) {
   if (moving && stepIdx !== P.stepIdx) Sound.play('step');
   P.stepIdx = stepIdx;
 
-  // Body: bounce up/down, wobble side to side, lean forward, breathe when idle
-  r.body.position.y = Math.abs(Math.sin(ph)) * (r.isModel ? 0.05 : 0.07) * b + Math.sin(time * 2.2) * 0.008;
+  // Body: bounce up/down, wobble side to side, lean forward (breathing is at the bottom)
+  r.body.position.y = Math.abs(Math.sin(ph)) * (r.isModel ? 0.05 : 0.07) * b;
   r.body.rotation.z = Math.sin(ph) * 0.09 * b;
   r.body.rotation.x = 0.08 * b;
   r.head.rotation.x = Math.sin(ph * 2) * 0.05 * b;
@@ -358,8 +359,11 @@ function animateRaccoon(dt: number, speed: number) {
     pivot.rotation.y = P.tailBend * (0.5 + i * 0.12) + Math.sin(time * 3 - i * 0.6) * 0.07 * (1 + b * 1.5);
   });
 
-  // Squash & stretch (after swapping a painting)
+  // Squash & stretch (after swapping a painting), plus slow breathing while he stands still.
+  // Both stretch him from the floor up, so his feet stay planted.
   P.squash = Math.max(0, P.squash - dt * 3);
   const s = Math.sin(P.squash * Math.PI) * P.squash;
-  r.body.scale.set(1 + s * 0.18, 1 - s * 0.22, 1 + s * 0.18);
+  const breath = Math.sin(time * 2.2) * 0.012 * (1 - b);
+  const wide = 1 + s * 0.18 - breath * 0.5;
+  r.body.scale.set(wide, 1 - s * 0.22 + breath, wide);
 }

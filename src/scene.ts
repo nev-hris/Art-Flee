@@ -2,13 +2,13 @@
    THREE.JS SETUP — renderer, scene, camera, lights
    ===================================================================== */
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PHONE_RESOLUTION } from "./config";
 
-// Phones and tablets get touch controls and slightly cheaper shadows
-export const isTouch =
-  matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+// Phones and tablets get touch controls and slightly cheaper shadows.
+// ("coarse" = a finger is the main way to point. A laptop with a touchscreen
+// has a mouse or trackpad as its main one, so it gets the keyboard controls.)
+export const isTouch = matchMedia("(pointer: coarse)").matches;
 if (isTouch) document.body.classList.add("touch");
 
 // Some browsers can't show 3D (e.g. it's turned off).
@@ -65,11 +65,6 @@ sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.03;
 sun.shadow.radius = 4;
 scene.add(sun, sun.target);
-
-// Debug free camera (press C)
-export const orbit = new OrbitControls(camera, renderer.domElement);
-orbit.enabled = false;
-orbit.enableDamping = true;
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;

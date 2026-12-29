@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  ART, CELL, KEY_COLORS, LEVELS, LOW_WALL_H, MAX_PAINTING_LIGHTS, PAINTING_Y, ROOMBA, WALL_H, ZONES,
+  ART, CELL, KEY_COLORS, LEVELS, LOW_WALL_H, MAX_PAINTING_LIGHTS, PAINTING_Y, ROOMBA, ROPE_DISTANCE, WALL_H, ZONES,
   type ArtKey, type KeyLetter,
 } from './config';
 import { loadRealArt } from './art';
@@ -373,8 +373,15 @@ export function buildLevel(index: number) {
       group.add(glow);
     }
 
-    // Velvet rope in front (decorative — a tiny raccoon just ducks under it)
-    const ropeZ = 1.15;
+    // Velvet rope in front, close to the wall. You can't walk through it, but guards can see over it.
+    const ropeZ = ROPE_DISTANCE;
+    const faceX = wallPos.x + dx * CELL / 2, faceZ = wallPos.z + dz * CELL / 2;   // where the wall's surface is
+    const reach = ropeZ + 0.1, half = 0.95;                                          // the box goes from the wall to just past the rope
+    level.walls.push({
+      minX: Math.min(faceX + dx * reach, faceX) - (dz ? half : 0), maxX: Math.max(faceX + dx * reach, faceX) + (dz ? half : 0),
+      minZ: Math.min(faceZ + dz * reach, faceZ) - (dx ? half : 0), maxZ: Math.max(faceZ + dz * reach, faceZ) + (dx ? half : 0),
+      solid: true, seeThrough: true,
+    });
     for (const sx of [-0.85, 0.85]) {
       part(new THREE.CylinderGeometry(0.05, 0.06, 0.8, 12), M.gold, sx, 0.42, ropeZ, face);       // brass post
       part(new THREE.SphereGeometry(0.09, 14, 10), M.gold, sx, 0.86, ropeZ, face);                // round knob

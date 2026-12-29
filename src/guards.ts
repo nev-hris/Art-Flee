@@ -26,12 +26,13 @@ function iconTexture(text: string, bg: string) {
 interface DogInfo {
   model: ModelName; height: number; hipY: number; blend: number; frontZ: number; backZ: number;
   tailZ: number; tailY: number; swing: number; texture?: string;
+  mouth: [number, number];   // where the flashlight goes: [metres below the tip of the nose, metres back from it]
 }
 const DOGS: Record<DogKind, DogInfo> = {
-  shiba:   { model: 'shiba',   height: SHIBA_HEIGHT,    hipY: 0.28, blend: 0.16, frontZ: 0.25, backZ: -0.12, tailZ: -0.42, tailY: 0.25, swing: 0.55 },
-  greyDog: { model: 'greyDog', height: GREY_DOG_HEIGHT, hipY: 0.30, blend: 0.16, frontZ: 0.12, backZ: -0.33, tailZ: -0.37, tailY: 0.33, swing: 0.55 },
+  shiba:   { model: 'shiba',   height: SHIBA_HEIGHT,    hipY: 0.28, blend: 0.16, frontZ: 0.25, backZ: -0.12, tailZ: -0.42, tailY: 0.25, swing: 0.55, mouth: [0.06, 0] },
+  greyDog: { model: 'greyDog', height: GREY_DOG_HEIGHT, hipY: 0.30, blend: 0.16, frontZ: 0.12, backZ: -0.33, tailZ: -0.37, tailY: 0.33, swing: 0.55, mouth: [0.13, 0.1] },
   // same puppy model, light tan fur
-  tanDog:  { model: 'greyDog', height: GREY_DOG_HEIGHT, hipY: 0.30, blend: 0.16, frontZ: 0.12, backZ: -0.33, tailZ: -0.37, tailY: 0.33, swing: 0.55, texture: asset('assets/models/tan_dog.jpg') },
+  tanDog:  { model: 'greyDog', height: GREY_DOG_HEIGHT, hipY: 0.30, blend: 0.16, frontZ: 0.12, backZ: -0.33, tailZ: -0.37, tailY: 0.33, swing: 0.55, mouth: [0.13, 0.1], texture: asset('assets/models/tan_dog.jpg') },
 };
 export const DOG_ORDER: DogKind[] = ['shiba', 'greyDog', 'tanDog'];   // used when a guard doesn't say which dog it is
 
@@ -132,7 +133,8 @@ export function buildGuard(kind: DogKind = 'shiba') {
     const hatScale = (shape.headWidth * H * 0.75) / 0.62;   // the hat model is 0.62 m wide
     placeModel('policeHat', shape.headTop.x * H, shape.headTop.y * H, shape.headTop.z * H, 0, body, hatScale);
     torchAt = shape.nose.clone().multiplyScalar(H);
-    torchAt.y -= 0.06;
+    torchAt.y -= dogInfo.mouth[0];
+    torchAt.z -= dogInfo.mouth[1];
   } else {
     const orange = mat(0xd9894a), cream = mat(0xf3e6d0), navy = mat(0x2a3f73);
     part(new THREE.SphereGeometry(0.4, 10, 8), orange, 0, 0.5, -0.1, body).scale.set(0.9, 0.85, 1.3);
@@ -156,10 +158,12 @@ export function buildGuard(kind: DogKind = 'shiba') {
   const torch = new THREE.Group();
   torch.position.copy(torchAt);
   body.add(torch);
-  part(new THREE.CylinderGeometry(0.045, 0.06, 0.28, 8), mat(0x50565e), 0, 0, 0.08, torch).rotation.x = Math.PI / 2;
-  part(new THREE.CylinderGeometry(0.062, 0.062, 0.02, 10), new THREE.MeshStandardMaterial({ color: 0xfff1b0, emissive: 0xffe08a, emissiveIntensity: 2 }), 0, 0, 0.23, torch).rotation.x = Math.PI / 2;
+  if (!placeModel('flashlight', 0, -0.06, 0.1, 0, torch)) {   // simple shapes if the model can't load
+    part(new THREE.CylinderGeometry(0.045, 0.06, 0.28, 8), mat(0x50565e), 0, 0, 0.08, torch).rotation.x = Math.PI / 2;
+    part(new THREE.CylinderGeometry(0.062, 0.062, 0.02, 10), new THREE.MeshStandardMaterial({ color: 0xfff1b0, emissive: 0xffe08a, emissiveIntensity: 2 }), 0, 0, 0.23, torch).rotation.x = Math.PI / 2;
+  }
 
-  // The flashlight beam: a see-through fan on the floor plus a real spotlight.
+  // The flashlight beam: a see-through fan on the floor that shows exactly how far he can see.
   // It lives on `look`, which turns separately from the body so the beam can sweep.
   const look = new THREE.Group();
   root.add(look);
@@ -169,10 +173,6 @@ export function buildGuard(kind: DogKind = 'shiba') {
   const cone = new THREE.Mesh(coneGeo, coneMat);
   cone.position.y = 0.04;
   look.add(cone);
-  const light = new THREE.SpotLight(0xffeab0, 25, GUARD.viewDistance + 1.5, GUARD.viewAngle * 1.1, 0.5, 1.2);
-  light.position.set(0, torchAt.y, torchAt.z);
-  light.target.position.set(0, 0, GUARD.viewDistance);
-  look.add(light, light.target);
 
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture('!', '#e0352b'), depthTest: false }));
   icon.position.y = (DOGS[kind] || DOGS.shiba).height + 0.75;
@@ -180,11 +180,24 @@ export function buildGuard(kind: DogKind = 'shiba') {
   icon.renderOrder = 10;
   root.add(icon);
 
-  return { root, body, legs, walk, look, coneMat, light, icon, iconPop: 0 };
+  return { root, body, legs, walk, look, coneMat, icon, iconPop: 0 };
 }
 
 // ---- Path finding: shortest route through open squares (breadth-first search) ----
 const cellOf = (v: THREE.Vector3) => ({ c: Math.round(v.x / CELL), r: Math.round(v.z / CELL) });
+// The nearest square a guard can stand in: normally the one you're in, but when that
+// square holds a statue (you're hugging it), the open square on your side of it.
+function openCellOf(v: THREE.Vector3) {
+  const level = game.level, here = cellOf(v);
+  if (!level.blocked(here.c, here.r)) return here;
+  let best = here, bestDist = Infinity;
+  for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const c = here.c + dc, r = here.r + dr;
+    const d = Math.hypot(v.x - c * CELL, v.z - r * CELL);
+    if (!level.blocked(c, r) && d < bestDist) { best = { c, r }; bestDist = d; }
+  }
+  return best;
+}
 function findPath(from: { c: number; r: number }, to: { c: number; r: number }) {
   const level = game.level;
   if (from.c === to.c && from.r === to.r) return [];
@@ -232,17 +245,16 @@ function setGuardState(g: Guard, s: GuardState) {
   if (s === 'patrol' || s === 'return') g.icon.visible = false;
   const angry = s === 'alert' || s === 'chase';
   g.coneMat.color.setHex(angry ? 0xff4a3a : s === 'search' ? 0xffb040 : 0xffe39a);
-  g.light.color.setHex(angry ? 0xff6a50 : 0xffeab0);
 }
 
 // Walk towards a goal, following a path around walls
 function moveGuard(g: Guard, goal: THREE.Vector3, speed: number, dt: number) {
   const pos = g.root.position;
-  const goalCell = cellOf(goal), goalKey = goalCell.c + ',' + goalCell.r;
+  const goalCell = openCellOf(goal), goalKey = goalCell.c + ',' + goalCell.r;
   g.repath -= dt;
   if (goalKey !== g.goalKey || g.repath <= 0) {
-    g.path = findPath(cellOf(pos), goalCell);
-    g.path.pop();                      // walk to the exact goal for the last bit
+    g.path = findPath(openCellOf(pos), goalCell);
+    if (!game.level.blocked(cellOf(goal).c, cellOf(goal).r)) g.path.pop();   // walk to the exact goal for the last bit (unless it's beside a statue: go around first)
     g.goalKey = goalKey;
     g.repath = 0.5;
   }

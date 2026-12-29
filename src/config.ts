@@ -8,7 +8,6 @@ import type { ArtInfo, LevelDef, Zone } from './types';
 /* ---------------------------------------------------------------------
    GAME FEEL
    --------------------------------------------------------------------- */
-export const DEBUG = true;            // C = free orbit camera, T = test "getting caught", N = skip level
 export const CELL = 2;                // size of one map square in world units (= 2 metres)
 export const WALL_H = 4.0;            // tall gallery walls
 export const LOW_WALL_H = 0.75;       // "cutaway" walls nearest the camera, so you can see inside
@@ -22,6 +21,7 @@ export const TURN_SPEED = 12;         // how fast the raccoon turns to face its 
 export const SWAP_TIME = 1.2;         // seconds you must hold E to swap a painting
 export const SWAP_DISTANCE = 1.15;    // how close you must be to a painting
 export const PAINTING_Y = 2.0;        // height of the middle of each painting
+export const ROPE_DISTANCE = 0.5;     // how far the velvet ropes stand from the wall
 export const MAX_PAINTING_LIGHTS = 4; // spotlights for decorative paintings (paintings to steal always get one)
 export const PHONE_RESOLUTION = 1.5;  // how sharp phones and tablets draw the 3D view (1 = screen pixels, 2 = sharpest but slowest)
 
@@ -85,7 +85,7 @@ export type KeyLetter = keyof typeof KEY_COLORS;
 export const ZONES: Record<string, Zone> = {
   r: { wall: 'crimson', floor: 'wood' },    // red gallery
   t: { wall: 'teal',    floor: 'wood' },    // teal gallery
-  m: { wall: 'cream',   floor: 'honey' },   // bright lobby
+  m: { wall: 'cream',   floor: 'wood' },    // bright lobby
 };
 
 /* ---------------------------------------------------------------------
@@ -220,10 +220,10 @@ export const LEVELS: LevelDef[] = [
       'rrrrrrrrrrrrrrrrrrrrr',
       'rrrrrrrrrrrrrrrrrrrrr',
       'rrrrrrrrrrrrrrrrrrrrr',
-      'mmmmttttttttttttttttt',
-      'mmmmttttttttttttttttt',
-      'mmmmttttttttttttttttt',
-      'mmmmttttttttttttttttt',
+      'rrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrr',
     ],
   },
   {

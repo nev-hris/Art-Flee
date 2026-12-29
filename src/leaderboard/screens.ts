@@ -50,7 +50,7 @@ let lastSent: { level: number; name: string; timeMs: number } | null = null;
 
 // Put the submit box into a screen (container) for a level you just finished.
 // level is 1–5, timeMs is your time in milliseconds.
-export function showSubmitBox(container: HTMLElement, level: number, timeMs: number, skipped = false) {
+export function showSubmitBox(container: HTMLElement, level: number, timeMs: number) {
   container.append(form);                 // move the one box to this screen
   $('lb-your-time').textContent = formatRaceTime(timeMs);
   submitMsg.textContent = '';
@@ -58,7 +58,7 @@ export function showSubmitBox(container: HTMLElement, level: number, timeMs: num
   try { nameInput.value = localStorage.getItem(NAME_KEY) ?? ''; } catch { /* no storage, that's fine */ }
 
   // Can this time go online? If not, explain why and hide the name field.
-  const problem = skipped ? LB_TEXT.skipped : !isConfigured() ? LB_TEXT.notConfigured : '';
+  const problem = !isConfigured() ? LB_TEXT.notConfigured : '';
   form.querySelector('.lb-row')!.classList.toggle('hidden', !!problem);
   submitMsg.textContent = problem;
   run = problem ? null : { level, timeMs };

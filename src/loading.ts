@@ -19,7 +19,7 @@ function needsOf(index: number) {
   const names = new Set<ModelName>(['raccoon']);
   for (const row of def.map) for (const ch of row) for (const m of MODELS_FOR[ch] || []) names.add(m);
   const hasGuards = !!def.guards?.length;
-  if (hasGuards) ['shiba', 'greyDog', 'policeHat'].forEach(m => names.add(m as ModelName));
+  if (hasGuards) ['shiba', 'greyDog', 'policeHat', 'flashlight'].forEach(m => names.add(m as ModelName));
   return { models: [...names], doodles: def.art, hasGuards };
 }
 

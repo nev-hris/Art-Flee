@@ -71,6 +71,8 @@ function loop() {
     updateCamera(dt);
   }
 
+  if (game.state !== 'playing') game.raccoon.root.visible = true;   // never leave him mid-blink on a menu
+
   // stop the scribble sound as soon as you stop drawing
   if (P.scribbleSound && !(game.state === 'playing' && P.swapping)) { Sound.stop(P.scribbleSound); P.scribbleSound = null; }
 

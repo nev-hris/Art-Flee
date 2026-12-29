@@ -147,8 +147,7 @@ export function sendToCheckpoint(message = 'Back to the checkpoint…', sound = 
   }, 450);
 }
 
-// skipped = true when the debug N key skipped the level (no leaderboard for that)
-export function completeLevel(skipped = false) {
+export function completeLevel() {
   const level = game.level;
   game.state = 'complete';
   const t = level.time;
@@ -162,7 +161,7 @@ export function completeLevel(skipped = false) {
   const nextBtn = $('next-btn') as HTMLButtonElement;
   const last = level.index === LEVELS.length - 1;
   // Offer to submit the time (level 1–5, in milliseconds). After the last level it goes in the newspaper.
-  showSubmitBox($(last ? 'victory-submit' : 'complete-submit'), level.index + 1, Math.round(t * 1000), skipped);
+  showSubmitBox($(last ? 'victory-submit' : 'complete-submit'), level.index + 1, Math.round(t * 1000));
   if (last) { Music.stop(0.6); setTimeout(showVictory, 900); return; }
   Music.jingle('win', 'menu');           // short tune, then the calm menu theme
   nextBtn.disabled = !next || !next.map;
@@ -254,7 +253,7 @@ export function updateWallFade(dt: number) {
   if (!level) return;
   const p = game.raccoon.root.position;
   const s = game.state;
-  const playing = (s === 'playing' || s === 'paused' || s === 'complete') && !game.debugOrbit;
+  const playing = s === 'playing' || s === 'paused' || s === 'complete';
   // The line of sight from the camera to the raccoon (seen from above)
   const cx = camera.position.x, cz = camera.position.z;
   const sx = p.x - cx, sz = p.z - cz, len2 = sx * sx + sz * sz || 1;

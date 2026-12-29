@@ -407,6 +407,12 @@ body.touch #hint {
   font-size: 12px;
   padding: 6px 10px;
 }
+/* Narrower screens: move the hint below the top row, so it never covers the art counter */
+@media (max-width: 1280px) {
+  #hint {
+    top: calc(max(12px, env(safe-area-inset-top)) + 46px);
+  }
+}
 
 #toast {
   position: absolute;

@@ -12,5 +12,4 @@ export const game = {
   level: null as unknown as Level,
   // The raccoon. player.ts builds a simple-shapes one at startup; main.ts swaps in your model.
   raccoon: null as unknown as Raccoon,
-  debugOrbit: false,                     // debug free camera (press C)
 };

@@ -8,7 +8,6 @@ import { buildLevel } from './level';
 import { isLevelReady, loadLevel, preloadLevel } from './loading';
 import { resetPlayer } from './player';
 import { save, writeSave } from './save';
-import { orbit } from './scene';
 import { Music, Sound } from './sound';
 import { game } from './state';
 import { buildHud, buildLevelSelect, setHud, showScreen, updateSwapPrompt } from './ui';
@@ -27,7 +26,6 @@ export async function startLevel(index: number) {
   buildHud();
   // Camera: start on an overview of the whole level, then swoop to the raccoon
   startIntro(game.level.center);
-  game.debugOrbit = false; orbit.enabled = false;
   game.state = 'playing';
   showScreen(null);
   setHud(true);
@@ -97,7 +95,7 @@ document.addEventListener('click', (e) => {
       break;
     case 'leaderboard-back': closeLeaderboard(); break;
     case 'start': startLevel(Number(btn.dataset.level)); break;
-    case 'pause': pauseGame(); break;
+    case 'pause': if (game.state === 'playing') pauseGame(); break;   // not once you've reached the exit
     case 'zoom': toggleZoom(); break;
     case 'pick-camera':                  // try a camera from the "Pick your camera" card
       setCameraMode(btn.dataset.mode as CameraMode);

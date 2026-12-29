@@ -49,7 +49,7 @@ export interface Raccoon {
 }
 
 // ---- Things inside a level ----
-export interface WallBox { minX: number; maxX: number; minZ: number; maxZ: number; solid: boolean }
+export interface WallBox { minX: number; maxX: number; minZ: number; maxZ: number; solid: boolean; seeThrough?: boolean }   // seeThrough: blocks walking, not a guard's view
 
 // A wall that can fade out when it hides the raccoon (tall walls, and the low cutaway walls)
 export interface TallWall {
@@ -116,7 +116,6 @@ export interface Guard {
   walk: { uPhase: { value: number }; uAmount: { value: number }; uWag: { value: number } };
   look: THREE.Group;                 // turns the flashlight separately from the body
   coneMat: THREE.MeshBasicMaterial;
-  light: THREE.SpotLight;
   icon: THREE.Sprite;                // the "!" / "?" bubble
   iconPop: number;
   route: THREE.Vector3[];

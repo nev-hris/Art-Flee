@@ -17,7 +17,6 @@ export const LB_TEXT = {
   sent: 'Saved!',
   sentMessage: "Your time is on the leaderboard. Sneaky!",
   nameMissing: 'Type a name first (up to 12 characters).',
-  skipped: 'Skipped levels can’t go on the leaderboard.',
 
   // When something goes wrong (the game keeps working either way)
   notConfigured: 'The online leaderboard isn’t set up here, but your best times are still saved on this device.',
