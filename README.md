@@ -114,8 +114,6 @@ supabase/
 vite.config.ts        ← Vite settings (base: '/Art-Flee/')
 ```
 
-Levels are drawn as text maps in the `LEVELS` list in `src/config.ts`, so you can make new ones by typing them out.
-
 ## Credits
 
 - **Furniture**: [KayKit Furniture Bits](https://kaylousberg.com) by Kay Lousberg
